@@ -1,7 +1,7 @@
 'use strict';
 
 // Versión de la app. Al publicar cambios hay que subirla aquí y en version.json
-const APP_VERSION = '0.7.0';
+const APP_VERSION = '0.8.0';
 
 // ---------- Utilidades ----------
 const KEY = 'gymlog_v1';
@@ -72,6 +72,8 @@ const ICONS = {
   minus: '<path d="M5 12h14"/>',
   note: '<path d="M6 3.5h8.5l4 4v13H6z"/><path d="M14 3.5V8h4.5M9 12.5h6M9 16h6"/>',
   swap: '<path d="M4.5 8h14L15 4.5M19.5 16h-14L9 19.5"/>',
+  disc: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.2"/>',
+  share: '<path d="M12 3.5v11M7.5 8L12 3.5 16.5 8M6 12.5H5.5A1.5 1.5 0 0 0 4 14v5a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19v-5a1.5 1.5 0 0 0-1.5-1.5H18"/>',
 };
 const ic = (name, size) => `<svg class="i i-${name}" viewBox="0 0 24 24"${size ? ` style="width:${size}px;height:${size}px"` : ''}>${ICONS[name] || ''}</svg>`;
 
@@ -140,7 +142,9 @@ function load() {
   d.profile = Object.assign({ sex: '', birthYear: null, height: null }, d.profile);
   d.user = Object.assign({ name: '', photo: '', title: '' }, d.user);
   if (!d.profile.height) { const h = d.body.filter(e => e.height).sort((a, b) => b.date - a.date)[0]; if (h) d.profile.height = h.height; }
-  d.settings = Object.assign({ rest: 90, sound: true, vibrate: true, notify: true, awake: true, weekGoal: 3 }, d.settings);
+  d.settings = Object.assign({ rest: 90, sound: true, vibrate: true, notify: true, awake: true, weekGoal: 3,
+    bar: 20, plates: [25, 20, 15, 10, 5, 2.5, 1.25], volLo: 10, volHi: 20 }, d.settings);
+  d.deloads ||= [];   // semanas de descarga: [{ start, end }]
   return d;
 }
 // Versión 0.3: completa los ejercicios existentes (músculos, % peso corporal, MET, cardio)
@@ -520,7 +524,9 @@ function ransom(t) {
 // ---------- Estilos ----------
 const THEMES = { dark: ['Oscuro', '#000000', 'linear-gradient(135deg,#1b1b1b,#000)'], light: ['Claro', '#f2f2f7', 'linear-gradient(135deg,#fff 50%,#ff3b30 50% 62%,#ffb300 62%)'],
   persona: ['Persona', '#070707', 'linear-gradient(118deg,#000 45%,#e5141b 45% 62%,#fff 62% 66%,#000 66%)'],
-  kingdom: ['Kingdom', '#05060c', 'radial-gradient(circle at 50% 115%,#3a6df0 0,#122d82 35%,#05060c 70%)'] };
+  kingdom: ['Kingdom', '#05060c', 'radial-gradient(circle at 50% 115%,#3a6df0 0,#122d82 35%,#05060c 70%)'],
+  leyenda: ['Leyenda', '#07120f', 'radial-gradient(circle at 50% 40%,#5fe1e6 0 7%,transparent 8%),linear-gradient(160deg,#17352c,#07120f 60%,#2a2410)'],
+  neon: ['Neón', '#12061f', 'radial-gradient(circle at 50% 72%,#ffc878 0 16%,transparent 17%),linear-gradient(180deg,#2a0c45,#c33d7a 70%,#ff8a5c)'] };
 const theme = () => THEMES[db.settings.theme] ? db.settings.theme : 'dark';
 function applyTheme() {
   document.documentElement.dataset.theme = theme();
@@ -589,7 +595,7 @@ function vHome() {
   const today = db.user.name.trim() ? `Hola, ${esc(db.user.name.trim().split(/\s+/)[0])} · ${new Date().toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' })}`
     : cap(new Date().toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }));
   return header('Entrenar', `<button class="round" data-a="startEmpty" aria-label="Entreno libre">${ic('plus')}</button>`, today)
-    + updateBanner() + installCard() + notifTip + active + todayCard() +
+    + updateBanner() + installCard() + notifTip + active + deloadBanner() + summaryBanner() + todayCard() +
     `<div class="wgrid">
       <button class="w sq" data-a="go" data-id="calendar">${ring(weekCount, goal)}<span class="wico">${ic('chevR', 18)}</span>
         <div class="wfoot"><b>Esta semana</b><small>${weekCount} de ${goal} entrenos</small></div></button>
@@ -647,11 +653,12 @@ function weekStrip() {
 
 function homeMuscles() {
   const { tot } = weekMuscles(0);
-  const top = Object.entries(tot).filter(([, v]) => v.sets > 0).sort((a, b) => b[1].sets - a[1].sets);
+  const top = Object.entries(tot).filter(([, v]) => v.sets > 0).sort((a, b) => b[1].sets - a[1].sets), vc = volCounts(tot);
   return `<button class="w wide" data-a="goMuscles"><div class="hrow">
       <div class="bodies">${bodySvg('front', tot, 130)}${bodySvg('back', tot, 130)}</div>
       <div><b>Músculos esta semana</b>
         ${top.length ? top.slice(0, 4).map(([k, v]) => `<small><i class="dotc" style="background:${musColor(v.sets)}"></i>${MUSCLES[k][0]} · ${fser(v.sets)}</small>`).join('')
+          + `<small class="vgoal"><i class="dotc" style="background:${VOL_ST.ok[1]}"></i>${vc.ok} de ${VOL_MAIN.length} en objetivo</small>`
           : '<small>Entrena y se irán iluminando</small>'}</div></div></button>`;
 }
 
@@ -716,6 +723,7 @@ function vWorkout() {
       <button class="round" data-a="focusOn" aria-label="Modo concentración">${ic('focus')}</button>
       <button class="round" data-a="wkMenu" aria-label="Opciones">${ic('more')}</button></header>
     ${liveStats()}
+    ${w.deload ? `<div class="w banner dlb">${ic('refresh')}<div><b>Entreno de descarga</b><p>Se han quitado series y bajado el peso ≈10 %. Sin llegar al fallo: es para recuperar.</p></div></div>` : ''}
     ${w.exercises.map(exCard).join('') || '<p class="muted center" style="margin:40px 0">Añade tu primer ejercicio</p>'}
     <button class="btn block" data-a="addEx">${ic('plus', 20)} Añadir ejercicio</button>
     <button class="btn primary block" data-a="finish">${ic('check', 20)} Terminar entrenamiento</button>`;
@@ -738,16 +746,16 @@ function exCard(x, i) {
     const phR = tgtR(x, s) || (p ? p.r : '');
     return `<div class="swipe"><div class="swipe-act"><button class="swdel" data-a="swDelSet" data-i="${i}" data-j="${j}">${ic('trash', 20)}Eliminar</button></div>
     <div class="srow swipe-fg${s.done ? ' done' : ''}${s.t === 'w' ? ' wu' : ''}">
-      <button class="setn" data-a="setMenu" data-i="${i}" data-j="${j}">${s.pr ? ic('trophy', 18) : s.t ? SET_TYPES[s.t][1] : j + 1}${s.rpe ? `<small class="rpe">@${s.rpe}</small>` : ''}</button>
+      <button class="setn" data-a="setMenu" data-i="${i}" data-j="${j}">${s.pr ? ic('trophy', 18) : s.t ? SET_TYPES[s.t][1] : x.sets.slice(0, j).filter(isWork).length + 1}${s.rpe ? `<small class="rpe">@${s.rpe}</small>` : ''}</button>
       <span class="prev">${p ? setText(k, p, ex) : '—'}</span>
       ${k === 'w' ? `<input inputmode="decimal" data-f="w" data-i="${i}" data-j="${j}" value="${esc(s.w)}" placeholder="${esc(phW)}">` : ''}
       <input inputmode="numeric" data-f="r" data-i="${i}" data-j="${j}" value="${esc(s.r)}" placeholder="${esc(phR)}">
       <button class="chk" data-a="toggle" data-i="${i}" data-j="${j}" aria-label="Hecha">${ic('check', 20)}</button>
     </div></div>`;
   }).join('');
-  return `<div class="card">
+  return `<div class="card${ssClass(i)}">${ssHead(i)}
     <div class="ex-head"><button class="thumbbtn" data-a="viewEx" data-id="${x.exId}">${thumb(ex)}</button>
-      <div class="ex-t"><b>${esc(ex.name)}</b><small>${esc(ex.group)}${ex.bw ? ` · ${Math.round(ex.bw * 100)}% peso corporal` : ''}${x.target ? ` · objetivo ${esc(x.target)} ${k === 't' ? 's' : 'reps'}` : ''}</small></div>
+      <div class="ex-t"><b>${ssChip(ssBlocks(db.active.exercises)[i])}${esc(ex.name)}</b><small>${esc(ex.group)}${ex.bw ? ` · ${Math.round(ex.bw * 100)}% peso corporal` : ''}${x.target ? ` · objetivo ${esc(x.target)} ${k === 't' ? 's' : 'reps'}` : ''}</small></div>
       <button class="round sm" data-a="exMenu" data-i="${i}" aria-label="Opciones">${ic('more', 18)}</button></div>
     ${x.note ? `<p class="xnote">${ic('note', 16)}<span>${esc(x.note)}</span></p>` : ''}
     <label class="rest">${ic('timer', 18)} Descanso <input inputmode="numeric" data-f="rest" data-i="${i}" value="${x.rest}"> s</label>
@@ -800,10 +808,22 @@ function suggestion(x) {
 }
 function suggestionBox(x, i) {
   if (x.sets.length && x.sets.every(s => s.done)) return '';
-  const sg = suggestion(x);
-  if (!sg) return '';
-  return `<div class="sug">${ic('chart', 18)}<div><b>${esc(sg.text)}</b><small>${esc(sg.why)}</small></div>
+  if (db.active.deload && exInfo(x).kind !== 'c') return `<div class="sug dl">${ic('refresh', 18)}<div><b>Semana de descarga</b><small>Menos series y ≈10 % menos peso. Para 3-4 repeticiones antes del fallo (RPE 6-7).</small></div></div>`;
+  const sg = suggestion(x), stall = stallInfo(x.exId);
+  if (!sg && !stall) return '';
+  const st = stall ? `<small class="stall">${ic('flame', 14)} ${esc(stall.short)}</small>` : '';
+  if (!sg) return `<div class="sug">${ic('chart', 18)}<div>${st}</div></div>`;
+  return `<div class="sug">${ic('chart', 18)}<div><b>${esc(sg.text)}</b><small>${esc(sg.why)}</small>${st}</div>
     ${sg.r != null ? `<button class="btn sm" data-a="sugApply" data-i="${i}">Aplicar</button>` : ''}</div>`;
+}
+// Superseries en el entreno: borde de color y cabecera "Superserie A" en el primer ejercicio
+function ssClass(i) {
+  const b = ssBlocks(db.active.exercises)[i];
+  return b ? ` ssc${b.pos > 1 ? ' ssn' : ''}${b.pos < b.size ? ' ssm' : ''}` : '';
+}
+function ssHead(i) {
+  const b = ssBlocks(db.active.exercises)[i];
+  return b && b.pos === 1 ? `<p class="sshead">${ic('swap', 14)} Superserie ${b.letter} · ${b.size} ejercicios alternos, descanso al final de cada ronda</p>` : '';
 }
 
 // Tarjeta de cardio: tramos con minutos + velocidad/inclinación (cinta) o intensidad
@@ -823,9 +843,9 @@ function cardioCard(x, i) {
       ${kc ? `<span class="kc">≈ ${Math.round(kc)} kcal</span>` : ''}
     </div></div>`;
   }).join('');
-  return `<div class="card">
+  return `<div class="card${ssClass(i)}">${ssHead(i)}
     <div class="ex-head"><button class="thumbbtn" data-a="viewEx" data-id="${x.exId}">${thumb(ex)}</button>
-      <div class="ex-t"><b>${esc(ex.name)}</b><small>Cardio · ${tm ? 'velocidad e inclinación' : 'intensidad'} por tramo</small></div>
+      <div class="ex-t"><b>${ssChip(ssBlocks(db.active.exercises)[i])}${esc(ex.name)}</b><small>Cardio · ${tm ? 'velocidad e inclinación' : 'intensidad'} por tramo</small></div>
       <button class="round sm" data-a="exMenu" data-i="${i}" aria-label="Opciones">${ic('more', 18)}</button></div>
     ${x.note ? `<p class="xnote">${ic('note', 16)}<span>${esc(x.note)}</span></p>` : ''}
     <div class="sets"><div class="srow cr h${tm ? ' tm' : ''}"><span>Tramo</span><span>Min</span>${tm ? '<span>km/h</span><span>Incl. %</span>' : '<span>Intensidad</span>'}<span></span></div>${rows}</div>
@@ -833,16 +853,54 @@ function cardioCard(x, i) {
   </div>`;
 }
 
-// ---------- Modo concentración: una serie cada vez, con la foto del ejercicio ----------
-function firstPending() {
-  const L = db.active.exercises;
-  for (let i = 0; i < L.length; i++) for (let j = 0; j < L[i].sets.length; j++) if (!L[i].sets[j].done) return { i, j };
-  return null;
+// ---------- Superseries ----------
+// Los ejercicios seguidos que comparten la misma marca `ss` forman una superserie (A, B, C...).
+// Sus series se alternan por rondas (A1 → A2 → descanso → A1 → A2...). Un ejercicio suelto con marca no cuenta.
+function ssBlocks(list) {
+  const out = Array(list.length).fill(null);
+  let letter = 0;
+  for (let i = 0; i < list.length;) {
+    let e = i;
+    while (list[i].ss && e + 1 < list.length && list[e + 1].ss === list[i].ss) e++;
+    if (e > i) { const L = String.fromCharCode(65 + letter++); for (let k = i; k <= e; k++) out[k] = { start: i, end: e, letter: L, pos: k - i + 1, size: e - i + 1 }; }
+    i = e + 1;
+  }
+  return out;
 }
-// Siguiente serie pendiente después de (i, j); si no hay, la primera que quedó sin hacer
+// Une el ejercicio i con el siguiente (y con la superserie de este, si ya tenía)
+function ssJoin(list, i) {
+  const id = list[i].ss || uid(), old = list[i + 1].ss;
+  list[i].ss = id;
+  for (let k = i + 1; k < list.length && (k === i + 1 || (old && list[k].ss === old)); k++) list[k].ss = id;
+}
+// Separa la superserie entre el ejercicio i y el siguiente
+function ssSplit(list, i) {
+  const old = list[i].ss, nid = uid();
+  for (let k = i + 1; k < list.length && list[k].ss === old; k++) list[k].ss = nid;
+}
+const ssLinked = (list, i) => i < list.length - 1 && !!list[i].ss && list[i].ss === list[i + 1].ss;
+const ssChip = b => b ? `<span class="ssl">${b.letter}${b.pos}</span>` : '';
+// Orden en que se hacen las series: ejercicio a ejercicio; dentro de una superserie, por rondas
+function setOrder() {
+  const L = db.active.exercises, bl = ssBlocks(L), out = [];
+  for (let i = 0; i < L.length;) {
+    const b = bl[i];
+    if (!b) { L[i].sets.forEach((s, j) => out.push({ i, j })); i++; continue; }
+    const n = Math.max(...L.slice(b.start, b.end + 1).map(x => x.sets.length));
+    for (let j = 0; j < n; j++) for (let k = b.start; k <= b.end; k++) if (L[k].sets[j]) out.push({ i: k, j });
+    i = b.end + 1;
+  }
+  return out;
+}
+
+// ---------- Modo concentración: una serie cada vez, con la foto del ejercicio ----------
+const isDone = p => db.active.exercises[p.i].sets[p.j].done;
+function firstPending() { return setOrder().find(p => !isDone(p)) || null; }
+// Siguiente serie pendiente después de (i, j) (respetando las superseries); si no hay, la primera que quedó sin hacer
 function nextPending(i, j) {
-  const L = db.active.exercises;
-  for (let a = i; a < L.length; a++) for (let b = a === i ? j + 1 : 0; b < L[a].sets.length; b++) if (!L[a].sets[b].done) return { i: a, j: b };
+  const ord = setOrder(), k = ord.findIndex(p => p.i === i && p.j === j);
+  const nx = ord.slice(k + 1).find(p => !isDone(p));
+  if (nx) return nx;
   const f = firstPending();
   return f && !(f.i === i && f.j === j) ? f : null;
 }
@@ -867,7 +925,8 @@ function vFocus() {
   const bar = `<div class="fbar"><button class="round sm" data-a="focusEx" data-j="-1" aria-label="Ejercicio anterior"${i ? '' : ' disabled'}>${ic('chevL', 18)}</button>
     <span>Ejercicio ${i + 1} de ${n}</span><button class="round sm" data-a="focusEx" data-j="1" aria-label="Ejercicio siguiente"${i < n - 1 ? '' : ' disabled'}>${ic('chevR', 18)}</button></div>`;
   if (k === 'c') return head + bar + cardioCard(x, i) + finishBtn;
-  const s = x.sets[j], p = prevFor(x, j), pl = planned(x, j), sg = isWork(s) ? suggestion(x) : null;
+  const s = x.sets[j], p = prevFor(x, j), pl = planned(x, j), sg = isWork(s) && !w.deload ? suggestion(x) : null;
+  const bl = ssBlocks(w.exercises)[i];
   const same = x.sets.filter(z => isWork(z) === isWork(s)).length, nth = x.sets.slice(0, j).filter(z => isWork(z) === isWork(s)).length + 1;
   const dots = x.sets.map((z, m) => `<button class="fdot${z.done ? ' on' : ''}${m === j ? ' cur' : ''}${z.t === 'w' ? ' wu' : ''}" data-a="focusGo" data-i="${i}" data-j="${m}" aria-label="Serie ${m + 1}">${z.t ? SET_TYPES[z.t][1] : x.sets.slice(0, m).filter(isWork).length + 1}</button>`).join('');
   const kind = isWork(s) ? (s.t ? `Serie ${nth} de ${same} · ${SET_TYPES[s.t][0].toLowerCase()}` : `Serie ${nth} de ${same}`) : `Aproximación ${nth} de ${same}`;
@@ -882,7 +941,7 @@ function vFocus() {
   const img = ex.img ? `<div class="fimg${fImgN ? ' alt' : ''}" data-a="viewEx" data-id="${x.exId}"><img src="${imgUrl(ex.img, 0)}" alt="" crossorigin="anonymous"><img class="b" src="${imgUrl(ex.img, 1)}" alt="" crossorigin="anonymous">${arrows}</div>`
     : `<div class="fimg none">${ic('dumbbell', 44)}<small>Sin foto · añádela en Rutinas → Ejercicios</small>${arrows}</div>`;
   return head + `<div class="card focus">${img}
-    <div class="ex-head"><div class="ex-t"><b class="fname">${esc(ex.name)}</b><small>${esc(ex.group)}${ex.bw ? ` · ${Math.round(ex.bw * 100)}% peso corporal` : ''}</small></div>
+    <div class="ex-head"><div class="ex-t"><b class="fname">${ssChip(bl)}${esc(ex.name)}</b><small>${bl ? `Superserie ${bl.letter} · ${bl.pos} de ${bl.size} · ` : ''}${esc(ex.group)}${ex.bw ? ` · ${Math.round(ex.bw * 100)}% peso corporal` : ''}</small></div>
       <button class="round sm" data-a="exMenu" data-i="${i}" aria-label="Opciones">${ic('more', 18)}</button></div>
     ${x.note ? `<p class="xnote">${ic('note', 16)}<span>${esc(x.note)}</span></p>` : ''}
     <div class="fdots">${dots}</div>
@@ -893,8 +952,11 @@ function vFocus() {
     </div>
     <button class="btn ${s.done ? '' : 'primary'} block fdo" data-a="toggle" data-i="${i}" data-j="${j}">${ic('check', 22)} ${s.done ? 'Hecha · tocar para desmarcar' : 'Serie hecha'}</button>
     <div class="fquick"><button class="btn sm" data-a="fillLast" data-i="${i}">${ic('refresh', 16)} Como la última vez</button>
-      ${sg && sg.r != null ? `<button class="btn sm" data-a="sugApply" data-i="${i}">${ic('chart', 16)} Sugerencia</button>` : ''}</div>
-    ${sg ? `<p class="fsug">${ic('chart', 16)}<span><b>${esc(sg.text)}</b> · ${esc(sg.why)}</span></p>` : ''}
+      ${sg && sg.r != null ? `<button class="btn sm" data-a="sugApply" data-i="${i}">${ic('chart', 16)} Sugerencia</button>` : ''}
+      ${k === 'w' ? `<button class="btn sm" data-a="plates" data-i="${i}" data-j="${j}">${ic('disc', 16)} Discos</button>` : ''}</div>
+    ${w.deload ? `<p class="fsug">${ic('refresh', 16)}<span><b>Semana de descarga</b> · menos series y ≈10 % menos peso; para 3-4 reps antes del fallo</span></p>`
+      : sg ? `<p class="fsug">${ic('chart', 16)}<span><b>${esc(sg.text)}</b> · ${esc(sg.why)}</span></p>` : ''}
+    ${!w.deload && isWork(s) && stallInfo(x.exId) ? `<p class="fsug stall">${ic('flame', 16)}<span>${esc(stallInfo(x.exId).short)}</span></p>` : ''}
   </div>${next}${finishBtn}`;
 }
 // Las dos fotos del ejercicio se alternan: posición inicial y final del movimiento
@@ -976,7 +1038,7 @@ function doSwap(i, id) {
   const list = db.active.exercises, x = list[i], ne = exById(id);
   const done = x.sets.filter(s => s.done), pend = x.sets.filter(s => !s.done && !s.auto);
   // el peso no se pasa de un ejercicio a otro; se conservan el tipo de serie y las repeticiones objetivo
-  const nx = { exId: id, rest: x.rest, target: x.target, note: '', sets: (pend.length ? pend : [newSet()]).map(s => newSet({ t: s.t, tr: s.tr || '' })) };
+  const nx = { exId: id, rest: x.rest, target: x.target, note: '', ...(x.ss ? { ss: x.ss } : {}), sets: (pend.length ? pend : [newSet()]).map(s => newSet({ t: s.t, tr: s.tr || '' })) };
   if (done.length) { x.sets = done; list.splice(i + 1, 0, nx); } else list[i] = nx;
   if (db.active.focus) db.active.fpos = { i: done.length ? i + 1 : i, j: 0 };
   save(); render(); toast(`Cambiado por ${ne.name}`);
@@ -1014,9 +1076,11 @@ function rItemCard(it, i) {
       <input data-f="rpR" data-i="${i}" data-j="${j}" value="${esc(p.r)}" placeholder="${ex.kind === 't' ? '30' : ex.kind === 'c' ? '20' : '8-12'}" inputmode="${ex.kind === 'c' ? 'decimal' : 'text'}">
       ${ex.kind === 'w' ? `<input data-f="rpW" data-i="${i}" data-j="${j}" value="${esc(p.w)}" placeholder="auto" inputmode="decimal">` : ''}
       <button class="round sm ghost" data-a="rpDel" data-i="${i}" data-j="${j}" aria-label="Quitar serie"${plan.length > 1 ? '' : ' disabled'}>${ic('x', 16)}</button></div>`).join('');
-  return `<div class="card ritem${open ? ' open' : ''}">
+  const bl = ssBlocks(draft.items)[i], last = i === draft.items.length - 1;
+  const ssBtn = last ? '' : `<button class="ssbtn${ssLinked(draft.items, i) ? ' on' : ''}" data-a="rSS" data-i="${i}">${ic('swap', 14)} ${ssLinked(draft.items, i) ? 'En superserie con el siguiente · separar' : 'Superserie con el siguiente'}</button>`;
+  return `<div class="card ritem${open ? ' open' : ''}${bl ? ` ssc${bl.pos > 1 ? ' ssn' : ''}${bl.pos < bl.size ? ' ssm' : ''}` : ''}">
     <div class="ex-head"><span class="grip" data-drag="${i}" aria-label="Arrastra para ordenar">${ic('grip', 20)}</span>${thumb(ex)}
-      <button class="ex-t rtog" data-a="rToggle" data-i="${i}"><b>${esc(ex.name)}</b><small>${sum}</small></button>
+      <button class="ex-t rtog" data-a="rToggle" data-i="${i}"><b>${ssChip(bl)}${esc(ex.name)}</b><small>${sum}</small></button>
       <button class="round sm" data-a="rToggle" data-i="${i}" aria-label="${open ? 'Plegar' : 'Desplegar'}">${ic(open ? 'up' : 'down', 18)}</button></div>
     ${open ? `<div class="plan"><div class="prow h${ex.kind === 'w' ? '' : ' nw'}"><span>Serie</span><span>${unit}</span>${ex.kind === 'w' ? `<span>${ex.bw ? '+kg' : 'Kg'}</span>` : ''}<span></span></div>${rows}</div>
       <button class="btn sm ghost" data-a="rpAdd" data-i="${i}">${ic('plus', 16)} Serie</button>
@@ -1025,6 +1089,7 @@ function rItemCard(it, i) {
         ${ex.kind === 'w' ? `<label class="field chkf"><span>Aproximación automática</span><input type="checkbox" class="switch" data-f="rWarm" data-i="${i}"${it.warm !== false ? ' checked' : ''}></label>` : ''}</div>
       <label class="field">Nota<input data-f="rNote" data-i="${i}" value="${esc(it.note || '')}" placeholder="Ej. agarre neutro, banco en posición 3..." maxlength="120"></label>
       <button class="btn sm ghost danger" data-a="rDel" data-i="${i}">${ic('trash', 16)} Quitar ejercicio</button>` : ''}
+    ${ssBtn}
   </div>`;
 }
 
@@ -1126,6 +1191,7 @@ function vCalendar() {
       <button class="round sm" data-a="calMove" data-j="1" aria-label="Mes siguiente">${ic('chevR', 18)}</button></div>
       <div class="calgrid">${cells}</div></div>
     <div class="stats s4"><div><small>Entrenos</small><b>${monthList.length}</b></div><div><small>Tiempo</small><b>${Math.floor(time / 3600)}h ${Math.round(time % 3600 / 60)}m</b></div><div><small>Kg levantados</small><b>${vol >= 1e4 ? r1(vol / 1000) + ' t' : fkg(vol)}</b></div><div><small>Calorías</small><b>≈ ${fkg(monthList.reduce((k, h) => k + histKcal(h), 0))}</b></div></div>
+    <div class="row sumrow"><button class="btn sm" data-a="sumMonth">${ic('share', 16)} Resumen del mes</button><button class="btn sm" data-a="sumOpen">${ic('share', 16)} Resumen semanal</button></div>
     <div class="sec"><h2>${label}</h2>${calDay ? '<button class="link" data-a="calDay" data-id="">Ver el mes</button>' : ''}</div>
     ${[...list].reverse().map(histCard).join('') || '<p class="muted center">Sin entrenos.</p>'}`;
 }
@@ -1141,8 +1207,17 @@ function vMuscles() {
   const d = ts => new Date(ts).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
   const label = musWeek === 0 ? 'Esta semana' : musWeek === -1 ? 'Semana pasada' : `Hace ${-musWeek} semanas`;
   const list = Object.entries(tot).sort((a, b) => b[1].sets - a[1].sets);
-  const max = Math.max(12, ...list.map(([, v]) => v.sets));
-  const done = list.filter(([, v]) => v.sets > 0), rest = list.filter(([, v]) => v.sets <= 0);
+  const lo = db.settings.volLo, hi = db.settings.volHi, max = Math.max(hi * 1.25, ...list.map(([, v]) => v.sets));
+  const main = list.filter(([k]) => VOL_MAIN.includes(k)), others = list.filter(([k, v]) => !VOL_MAIN.includes(k) && v.sets > 0);
+  const rest = list.filter(([k, v]) => !VOL_MAIN.includes(k) && v.sets <= 0), vc = volCounts(tot);
+  const daysLeft = musWeek === 0 ? 6 - weekday() : 0;
+  const vrow = ([k, v]) => {
+    const t = volTarget(k), st = volState(v.sets, t), col = st ? VOL_ST[st][1] : musColor(v.sets) || 'var(--dim)';
+    const note = !st ? `${fkg(v.reps)} reps` : st === 'low' ? (musWeek === 0 && daysLeft ? `faltan ${fser(t.lo - v.sets)}` : VOL_ST.low[0].toLowerCase()) : st === 'ok' ? 'en objetivo' : 'por encima';
+    return `<div class="mrow"><span>${MUSCLES[k][0]}</span>
+      <div class="mbar">${t ? `<i class="band" style="left:${(t.lo / max * 100).toFixed(1)}%;width:${((t.hi - t.lo) / max * 100).toFixed(1)}%"></i>` : ''}<i class="fill" style="width:${Math.min(100, v.sets / max * 100)}%;background:${col}"></i></div>
+      <span class="mval"><b>${fser(v.sets)}</b> series<small style="color:${st ? col : 'var(--mut)'}">${note}</small></span></div>`;
+  };
   return `<div class="card">
       <div class="calhead"><button class="round sm" data-a="musWeek" data-j="-1" aria-label="Semana anterior">${ic('chevL', 18)}</button>
         <div class="center"><b>${label}</b><small class="muted" style="display:block">${d(from)} – ${d(to - DAY)}</small></div>
@@ -1150,12 +1225,12 @@ function vMuscles() {
       <div class="bodies big"><div>${bodySvg('front', tot, 300)}<small>Frente</small></div><div>${bodySvg('back', tot, 300)}<small>Espalda</small></div></div>
       <div class="legend"><span><i style="background:#3b82f6"></i>1-4 series</span><span><i style="background:#c4b5fd"></i>5-8</span><span><i style="background:#9333ea"></i>9 o más</span></div>
     </div>
-    <div class="card">
-      ${done.length ? done.map(([k, v]) => `<div class="mrow"><span>${MUSCLES[k][0]}</span>
-          <div class="mbar"><i style="width:${Math.min(100, v.sets / max * 100)}%;background:${musColor(v.sets)}"></i></div>
-          <span class="mval"><b>${fser(v.sets)}</b> series<small>${fkg(v.reps)} reps</small></span></div>`).join('')
-        : '<p class="muted center">Sin series registradas esta semana.</p>'}
-      ${rest.length && done.length ? `<p class="muted small" style="margin-top:12px">Sin trabajar: ${rest.map(([k]) => MUSCLES[k][0]).join(', ')}</p>` : ''}
+    <div class="card"><div class="ex-head"><div class="ex-t"><b>Objetivo semanal</b><small>${lo}-${hi} series por músculo grande${musWeek === 0 ? ` · ${daysLeft ? `quedan ${daysLeft} ${daysLeft === 1 ? 'día' : 'días'}` : 'último día'}` : ''}</small></div></div>
+      <div class="vchips">${['ok', 'low', 'high'].map(s => `<span><i style="background:${VOL_ST[s][1]}"></i><b>${vc[s]}</b> ${VOL_ST[s][0].toLowerCase()}</span>`).join('')}</div>
+      ${main.map(vrow).join('')}
+      ${others.length ? `<p class="mcat" style="margin-top:14px">Otros músculos</p>${others.map(vrow).join('')}` : ''}
+      ${rest.length ? `<p class="muted small" style="margin-top:12px">Sin trabajar: ${rest.map(([k]) => MUSCLES[k][0]).join(', ')}</p>` : ''}
+      <p class="muted small" style="margin-top:10px">La franja verde es el objetivo. Los estudios ven más crecimiento hasta unas 10 series por semana y cada vez menos beneficio por encima de 20. Cámbialo en Ajustes.</p>
     </div>
     ${muscleCharts(list)}
     <p class="muted small">El músculo principal de cada ejercicio cuenta 1 serie y los secundarios ½. Las series de calentamiento no cuentan. Puedes ajustar los músculos de cada ejercicio en Rutinas → Ejercicios.</p>`;
@@ -1260,7 +1335,11 @@ function vRecords() {
   const ids = Object.keys(last).sort((a, b) => last[b].at - last[a].at);
   if (!ids.length) return '<p class="muted center" style="margin:40px 0">Termina tu primer entrenamiento y aquí aparecerán tus mejores marcas.</p>';
   const ds = d => `<span class="muted small"> · ${new Date(d).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: '2-digit' })}</span>`;
-  return ids.map(id => {
+  const stalls = stalledList(), dl = deloadNow(), wks = weeksSinceDeload();
+  const state = `<button class="w wide banner${dl ? ' dlb' : ''}" data-a="deloadOpen">${ic(dl ? 'refresh' : stalls.length ? 'flame' : 'chart')}<div>
+      <b>${dl ? 'Semana de descarga en curso' : stalls.length ? `${stalls.length} ${stalls.length === 1 ? 'ejercicio sin progresar' : 'ejercicios sin progresar'}` : 'Todo progresando'}</b>
+      <p>${dl ? 'Menos series y menos peso para recuperar.' : `${wks} ${wks === 1 ? 'semana seguida' : 'semanas seguidas'} entrenando${stalls.length ? ' · toca para ver consejos' : ' · ninguno estancado'}`}</p></div>${ic('chevR')}</button>`;
+  return state + ids.map(id => {
     const ex = exById(id) || { name: last[id].name, kind: last[id].kind, group: '', img: '' };
     const st = exStats(id), k = st.kind;
     const unit = k === 't' ? 'seg' : k === 'c' ? 'min' : 'reps';
@@ -1281,7 +1360,9 @@ function vRecords() {
         ${lineChart(st.sessions, k === 'w' ? 'kg' : k === 't' ? 's' : k === 'c' ? 'min' : 'reps')}
         ${estimatorCard(id)}`;
     }
-    return `<div class="card"><button class="li ili" style="border:0;padding:0" data-a="recToggle" data-id="${id}">${thumb(ex)}<span><b>${esc(ex.name)}</b><small>${main} · ${st.sessions.length} ${st.sessions.length === 1 ? 'sesión' : 'sesiones'}</small></span>${ic(openRec === id ? 'down' : 'chevR', 18)}</button>${det}</div>`;
+    const sl = stalls.find(e => e.id === id);
+    if (sl && openRec === id) det = `<p class="fsug stall" style="margin-top:10px">${ic('flame', 16)}<span>${esc(sl.info.short)}</span></p>` + det;
+    return `<div class="card"><button class="li ili" style="border:0;padding:0" data-a="recToggle" data-id="${id}">${thumb(ex)}<span><b>${esc(ex.name)}${sl ? ` <i class="stb">${sl.info.type === 'drop' ? 'bajando' : 'estancado'}</i>` : ''}</b><small>${main} · ${st.sessions.length} ${st.sessions.length === 1 ? 'sesión' : 'sesiones'}</small></span>${ic(openRec === id ? 'down' : 'chevR', 18)}</button>${det}</div>`;
   }).join('');
 }
 
@@ -1343,6 +1424,17 @@ function vSettings() {
       <label class="setrow"><span>Descanso por defecto (s)</span><input inputmode="numeric" data-f="sRest" value="${s.rest}"></label>
       <label class="setrow"><span>Objetivo semanal (entrenos)</span><input inputmode="numeric" data-f="sGoal" value="${s.weekGoal}"></label>
       ${sw('sAwake', s.awake, 'Mantener la pantalla encendida')}
+    </div>
+    <div class="card"><h3>Discos</h3>
+      <label class="setrow"><span>Peso de la barra (kg)</span><input inputmode="decimal" data-f="sBar" value="${fdec(s.bar)}"></label>
+      <p class="muted small" style="margin:10px 0 8px">Discos que tienes (toca para marcar o desmarcar):</p>
+      <div class="pchips">${ALL_PLATES.map(p => `<button class="${s.plates.includes(p) ? 'on' : ''}" data-a="plToggle" data-id="${p}"><i style="background:${PLATE_COL[p]}"></i>${fpl(p)}</button>`).join('')}</div>
+      <button class="btn block" data-a="platesOpen">${ic('disc', 20)} Abrir calculadora de discos</button>
+    </div>
+    <div class="card"><h3>Objetivo de series por músculo</h3>
+      <p class="muted small">Series por semana de cada músculo grande. Se recomiendan 10-20.</p>
+      <label class="setrow"><span>Mínimo</span><input inputmode="numeric" data-f="sVolLo" value="${s.volLo}"></label>
+      <label class="setrow"><span>Máximo</span><input inputmode="numeric" data-f="sVolHi" value="${s.volHi}"></label>
     </div>
     <div class="card"><h3>Avisos de descanso</h3>
       ${sw('sSound', s.sound, 'Sonido')}
@@ -1633,17 +1725,294 @@ async function shareWorkout(h) {
     g.fillStyle = '#8e8e93'; g.font = F(500, 24); g.fillText(t, x + 30, top + bh + 58);
   });
   g.fillStyle = '#48484a'; g.font = F(500, 24); g.fillText('Registrado con GymLog', P, H - P);
-  const blob = await new Promise(ok => c.toBlob(ok, 'image/png'));
-  const file = new File([blob], `gymlog-${dayKey(h.start)}.png`, { type: 'image/png' }), url = URL.createObjectURL(blob);
-  const canShare = navigator.canShare && navigator.canShare({ files: [file] });
-  shareFile = file;
-  showModal(`<div class="ex-head"><div class="ex-t"><b>Compartir entreno</b><small>${esc(h.name)}</small></div><button class="round sm" data-a="closeModal" aria-label="Cerrar">${ic('x', 18)}</button></div>
-    <img src="${url}" alt="" style="width:100%;border-radius:18px;margin:12px 0;border:1px solid var(--line)">
-    ${canShare ? `<button class="btn primary block" data-a="shareSend">${ic('upload', 20)} Compartir</button>` : ''}
-    <a class="btn block" href="${url}" download="${file.name}">${ic('download', 20)} Guardar imagen</a>`);
+  await canvasModal(c, 'Compartir entreno', h.name, `gymlog-${dayKey(h.start)}.png`);
   document.getElementById('toast').hidden = true;
 }
 let shareFile = null;
+// Ventana con la imagen generada y los botones Compartir / Guardar
+async function canvasModal(c, title, sub, fname, top = '') {
+  const blob = await new Promise(ok => c.toBlob(ok, 'image/png'));
+  const file = new File([blob], fname, { type: 'image/png' }), url = URL.createObjectURL(blob);
+  const canShare = navigator.canShare && navigator.canShare({ files: [file] });
+  shareFile = file;
+  showModal(`<div class="ex-head"><div class="ex-t"><b>${esc(title)}</b><small>${esc(sub)}</small></div><button class="round sm" data-a="closeModal" aria-label="Cerrar">${ic('x', 18)}</button></div>
+    ${top}<img src="${url}" alt="" style="width:100%;border-radius:18px;margin:12px 0;border:1px solid var(--line)">
+    ${canShare ? `<button class="btn primary block" data-a="shareSend">${ic('upload', 20)} Compartir</button>` : ''}
+    <a class="btn block" href="${url}" download="${file.name}">${ic('download', 20)} Guardar imagen</a>`);
+}
+
+// ---------- Calculadora de discos ----------
+// Modo "barra": (peso total − barra) / 2 en cada lado. Modo "cinturón": todo el peso en una sola carga
+// (lastre de dominadas y fondos, o un disco en la mano). Reparte de mayor a menor disco con los que tienes.
+const ALL_PLATES = [50, 25, 20, 15, 10, 5, 2.5, 2, 1.25, 1, 0.5];
+const PLATE_COL = { 50: '#2a2a2e', 25: '#e5323b', 20: '#2f6fdf', 15: '#f2c230', 10: '#2fa84f', 5: '#f5f5f7', 2.5: '#e5323b', 2: '#2f6fdf', 1.25: '#c8c8cc', 1: '#2fa84f', 0.5: '#c8c8cc' };
+const fpl = v => (Math.round(v * 100) / 100).toLocaleString('es-ES');   // 1.25 → "1,25"
+const plateList = () => (db.settings.plates || []).filter(p => p > 0).sort((a, b) => b - a);
+function platesFor(kg) {
+  const out = [];
+  let rest = Math.round(kg * 100) / 100;
+  for (const p of plateList()) while (rest >= p - 1e-6) { out.push(p); rest = Math.round((rest - p) * 100) / 100; }
+  return { plates: out, left: rest };
+}
+let plateCtx = null;   // { kg, exId, mode: 'bar' | 'belt' }
+function openPlates(kg, exId) {
+  const ex = exId && exById(exId);
+  plateCtx = { kg: kg ? String(kg) : '', exId, mode: (ex && ex.plate) || (ex && ex.bw ? 'belt' : 'bar') };
+  showModal(plateSheet());
+}
+function plateSheet() {
+  const ex = plateCtx.exId && exById(plateCtx.exId), bar = plateCtx.mode === 'bar';
+  return `<div class="ex-head"><div class="ex-t"><b>Calculadora de discos</b><small>${ex ? esc(ex.name) : 'Qué discos tienes que poner'}</small></div><button class="round sm" data-a="closeModal" aria-label="Cerrar">${ic('x', 18)}</button></div>
+    <div class="seg" style="margin-top:12px"><button class="${bar ? 'on' : ''}" data-a="plMode" data-id="bar">Barra (${fpl(db.settings.bar)} kg)</button><button class="${bar ? '' : 'on'}" data-a="plMode" data-id="belt">Cinturón / carga única</button></div>
+    <label class="field">${bar ? 'Peso total con la barra (kg)' : 'Lastre total (kg)'}<input id="plKg" data-f="plKg" inputmode="decimal" value="${esc(plateCtx.kg)}" placeholder="${bar ? '60' : '20'}" autocomplete="off"></label>
+    <div id="plOut">${plateOut()}</div>
+    <p class="muted small">Discos y barra se cambian en Ajustes → Discos.</p>`;
+}
+function plateOut() {
+  const total = num(plateCtx.kg), bar = plateCtx.mode === 'bar', B = db.settings.bar || 0;
+  if (!total) return '<p class="muted small center" style="padding:18px 0">Escribe un peso.</p>';
+  if (!plateList().length) return '<p class="muted small">No tienes discos marcados en Ajustes → Discos.</p>';
+  if (bar && total < B) return `<p class="small">Es menos que la barra sola (${fpl(B)} kg).</p>`;
+  const { plates, left } = platesFor(bar ? (total - B) / 2 : total), sum = plates.reduce((a, b) => a + b, 0);
+  const got = bar ? B + 2 * sum : sum;
+  const draw = plates.map(p => `<i class="plate" style="height:${Math.round(30 + Math.sqrt(p / 25) * 58)}%;background:${PLATE_COL[p] || '#888'}${p === 5 || p === 1.25 || p === 0.5 ? ';color:#000' : ''}"><span>${fpl(p)}</span></i>`).join('');
+  const groups = Object.entries(plates.reduce((g, p) => ((g[p] = (g[p] || 0) + 1), g), {})).sort((a, b) => b[0] - a[0]).map(([p, n]) => `${n > 1 ? n + ' × ' : ''}${fpl(+p)}`).join(' + ');
+  return `<div class="pviz${bar ? '' : ' belt'}">${bar ? '<i class="sleeve"></i><i class="collar"></i>' : '<i class="chain"></i>'}${draw || '<span class="muted small" style="align-self:center;padding-left:10px">Sin discos</span>'}${bar ? '<i class="sleeve end"></i>' : ''}</div>
+    <p class="pres"><b>${plates.length ? (bar ? 'En cada lado: ' : 'Cuelga: ') + groups + ' kg' : bar ? 'Solo la barra' : 'Sin discos'}</b>
+    <small class="muted">${left > 0.001 ? `No sale exacto con tus discos: se queda en <b>${fpl(got)} kg</b> (faltan ${fpl(bar ? left * 2 : left)} kg).` : `Total: ${fpl(got)} kg${bar ? ` (barra ${fpl(B)} + ${fpl(sum)} × 2)` : ''}`}</small></p>`;
+}
+
+// ---------- Volumen semanal por músculo con objetivo ----------
+// Los estudios (Schoenfeld 2017; Pelland et al. 2024) ven más crecimiento al subir de pocas series a ~10 por
+// músculo y semana, y beneficios cada vez menores por encima de ~20. Por eso el objetivo por defecto es 10-20
+// (se puede cambiar en Ajustes). Solo se aplica a los músculos grandes; el resto se trabaja de rebote.
+const VOL_MAIN = ['chest', 'back', 'shoulders', 'biceps', 'triceps', 'quads', 'hams', 'glutes'];
+const volTarget = k => VOL_MAIN.includes(k) ? { lo: db.settings.volLo, hi: db.settings.volHi } : null;
+const volState = (n, t) => !t ? null : n < t.lo ? 'low' : n > t.hi ? 'high' : 'ok';
+const VOL_ST = { low: ['Por debajo', '#f5a524'], ok: ['En objetivo', '#30d158'], high: ['Por encima', '#ff6b3d'] };
+function volCounts(tot) {
+  const c = { low: 0, ok: 0, high: 0 };
+  VOL_MAIN.forEach(k => { c[volState(tot[k].sets, volTarget(k))]++; });
+  return c;
+}
+
+// ---------- Estancamientos y semanas de descarga ----------
+// Estancado: ≥ 3 sesiones y ≥ 3 semanas sin superar tu mejor marca del ejercicio (1RM estimado en pesas;
+// repeticiones o segundos en el resto). Bajando: las 2 últimas sesiones > 5 % por debajo de esa marca (posible fatiga).
+// Las sesiones hechas en semana de descarga no cuentan.
+const inDeload = ts => db.deloads.some(d => ts >= d.start && ts < d.end);
+const deloadNow = () => db.deloads.find(d => Date.now() >= d.start && Date.now() < d.end) || null;
+function stallInfo(exId) {
+  const st = exStats(exId);
+  if (!st.kind || st.kind === 'c') return null;
+  const s = st.sessions.filter(p => !inDeload(p.x));
+  if (s.length < 4 || Date.now() - s[s.length - 1].x > 21 * DAY) return null;
+  let bi = 0, run = -Infinity;
+  s.forEach((p, k) => { if (p.y > run + 1e-9) { run = p.y; bi = k; } });
+  const since = s.length - 1 - bi, weeks = Math.floor((Date.now() - s[bi].x) / (7 * DAY)), best = s[bi].y;
+  if (!(since >= 2 && s.slice(-2).every(p => p.y < best * 0.95)) && !(since >= 3 && weeks >= 3)) return null;
+  // la mejor serie de aquel día, en texto ("+15 kg × 5", "12 reps"...)
+  const h = db.history.find(h => h.start === s[bi].x), x = h && h.exercises.find(x => x.exId === exId);
+  const top = x && x.sets.filter(isWork).reduce((a, z) => (st.kind === 'w' ? e1rm(z.w, z.r) > e1rm(a.w, a.r) : z.r > a.r) ? z : a);
+  const bt = top ? setText(x.kind, top, x) : fdec(best);
+  if (since >= 2 && s.slice(-2).every(p => p.y < best * 0.95))
+    return { type: 'drop', weeks, best, short: `Rindes menos que hace unas semanas (tu mejor serie: ${bt}). Puede ser fatiga: descansa o haz una descarga.` };
+  return { type: 'stall', weeks, best, short: `${weeks} semanas sin superar ${bt}. Prueba otro rango de reps, una variante o una descarga.` };
+}
+// Semanas seguidas entrenando desde la última descarga
+function weeksSinceDeload() {
+  const weeks = new Set(db.history.filter(h => !inDeload(h.start)).map(h => startOfWeek(h.start)));
+  let w = startOfWeek(Date.now()), n = 0;
+  if (!weeks.has(w)) w = startOfWeek(w - DAY);
+  while (weeks.has(w) && !db.deloads.some(d => d.start < w + 7 * DAY && d.end > w)) { n++; w = startOfWeek(w - DAY); }
+  return n;
+}
+// Ejercicios hechos en las últimas 3 semanas que están estancados o bajando
+function stalledList() {
+  const ids = [...new Set(db.history.filter(h => h.start > Date.now() - 21 * DAY).flatMap(h => h.exercises.map(x => x.exId)))];
+  return ids.map(id => ({ id, name: (exById(id) || db.history.flatMap(h => h.exercises).find(x => x.exId === id) || {}).name || '?', info: stallInfo(id) })).filter(e => e.info);
+}
+// Recomendación de descarga (consenso de entrenadores, Bell et al. 2023: cada 4-8 semanas, ~1 semana,
+// bajando el volumen ~30-50 % y algo la intensidad). Se recomienda si llevas ≥ 4 semanas y ≥ 2 ejercicios
+// se han estancado; o, de forma suave, a partir de 8 semanas seguidas.
+function deloadAdvice() {
+  if (deloadNow() || (db.settings.dlSnooze || 0) > Date.now()) return null;
+  const last = db.deloads[db.deloads.length - 1];
+  if (last && Date.now() - last.end < 21 * DAY) return null;
+  const weeks = weeksSinceDeload(), stalls = stalledList();
+  if (weeks >= 4 && stalls.length >= 2) return { level: 'rec', weeks, stalls };
+  if (weeks >= 8) return { level: 'soft', weeks, stalls };
+  return null;
+}
+function deloadBanner() {
+  const d = deloadNow();
+  if (d) {
+    const left = Math.max(1, Math.ceil((d.end - Date.now()) / DAY));
+    return `<button class="w banner dlb" data-a="deloadOpen">${ic('refresh')}<div><b>Semana de descarga</b><p>Quedan ${left} ${left === 1 ? 'día' : 'días'}. Las rutinas empiezan con menos series y ≈10 % menos peso.</p></div>${ic('chevR')}</button>`;
+  }
+  const a = deloadAdvice();
+  if (!a) return '';
+  return `<button class="w banner" data-a="deloadOpen">${ic('flame')}<div><b>${a.level === 'rec' ? 'Te vendría bien una descarga' : 'Llevas ' + a.weeks + ' semanas seguidas'}</b><p>${a.level === 'rec'
+    ? `${a.stalls.length} ejercicios sin progresar tras ${a.weeks} semanas seguidas entrenando.` : 'Una semana suave cada 4-8 semanas ayuda a recuperar y seguir progresando.'}</p></div>${ic('chevR')}</button>`;
+}
+function openDeload() {
+  const d = deloadNow(), a = deloadAdvice(), stalls = stalledList(), weeks = weeksSinceDeload();
+  const list = stalls.length ? `<p class="small" style="margin-top:14px"><b>Ejercicios sin progresar</b></p>${stalls.map(e =>
+    `<div class="stl"><b>${esc(e.name)}</b><small>${esc(e.info.short)}</small></div>`).join('')}` : '<p class="muted small" style="margin-top:12px">Ningún ejercicio estancado ahora mismo.</p>';
+  showModal(`<div class="ex-head"><div class="ex-t"><b>Progreso y descarga</b><small>${weeks} ${weeks === 1 ? 'semana seguida' : 'semanas seguidas'} entrenando${db.deloads.length ? ' desde la última descarga' : ''}</small></div><button class="round sm" data-a="closeModal" aria-label="Cerrar">${ic('x', 18)}</button></div>
+    ${list}
+    <div class="card" style="margin-top:14px"><b>¿Qué es una semana de descarga?</b>
+      <p class="muted small">Una semana más suave para que el cuerpo se recupere de la fatiga acumulada. Al volver, sueles rendir igual o mejor.
+      Durante 7 días, al empezar una rutina la app <b>quita ≈40 % de las series</b>, <b>baja el peso ≈10 %</b> y te pide parar 3-4 repeticiones antes del fallo.
+      No cuenta para detectar estancamientos.</p></div>
+    ${d ? `<button class="btn block" data-a="deloadEnd">${ic('x', 20)} Terminar la descarga ya</button>`
+      : `<button class="btn primary block" data-a="deloadStart">${ic('refresh', 20)} Empezar semana de descarga</button>
+        ${a ? '<button class="btn block ghost" data-a="deloadSnooze">Ahora no (recordar en una semana)</button>' : ''}`}`);
+}
+// Convierte un entreno recién creado en entreno de descarga
+function applyDeload(exs) {
+  exs.forEach(x => {
+    const ex = exInfo(x);
+    if (ex.kind === 'c' || ['Calentamiento', 'Estiramientos'].includes(ex.group)) return;
+    const work = x.sets.filter(isWork), keep = Math.max(1, Math.round(work.length * 0.6));
+    let n = 0;
+    x.sets = x.sets.filter(s => !isWork(s) || n++ < keep);
+    if (ex.kind === 'w') {
+      const sg = suggestion(x), prevW = lastSets(x.exId).filter(isWork).map(s => +s.w || 0);
+      // −10 % sobre el último peso que usaste (no sobre la sugerencia de subir)
+      x.sets.forEach(s => {
+        if (!isWork(s)) return;
+        const base = num(s.tw) || (prevW.length ? Math.max(...prevW) : 0) || (sg && sg.w) || 0;
+        if (base) s.tw = String(Math.max(0, round25(base * 0.9)));
+        if (s.t === 'f') s.t = undefined;   // nada de series al fallo en la descarga
+      });
+    }
+  });
+}
+
+// ---------- Resumen semanal y mensual (imagen para compartir) ----------
+function periodRange(period, off) {
+  if (period === 'week') { const from = startOfWeek(Date.now()) + off * 7 * DAY; return { from, to: startOfWeek(from + 8 * DAY) }; }
+  const n = new Date(), a = new Date(n.getFullYear(), n.getMonth() + off, 1), b = new Date(n.getFullYear(), n.getMonth() + off + 1, 1);
+  return { from: a.getTime(), to: b.getTime() };
+}
+function summaryData(period, off) {
+  const { from, to } = periodRange(period, off), p = periodRange(period, off - 1);
+  const hs = db.history.filter(h => h.start >= from && h.start < to), prev = db.history.filter(h => h.start >= p.from && h.start < p.to);
+  const vol = hs.reduce((v, h) => v + workoutVolume(h), 0), pvol = prev.reduce((v, h) => v + workoutVolume(h), 0);
+  const tot = emptyMuscles();
+  hs.forEach(h => addWorkoutMuscles(tot, h));
+  const prs = [], byEx = {};
+  hs.forEach(h => h.exercises.forEach(x => {
+    x.sets.forEach(s => { if (s.pr) prs.push({ name: x.name, text: setText(x.kind, s, x) }); });
+    if (x.kind !== 'c') (byEx[x.name] ||= { name: x.name, sets: 0 }).sets += x.sets.filter(isWork).length;
+  }));
+  const last = new Map(); prs.forEach(r => last.set(r.name, { ...r, n: ((last.get(r.name) || {}).n || 0) + 1 }));   // un récord por ejercicio (el último) y cuántos
+  const d = ts => new Date(ts).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
+  return { period, off, from, to, hs, vol, pvol, tot, prs: [...last.values()], nPR: prs.length,
+    top: Object.values(byEx).sort((a, b) => b.sets - a.sets).slice(0, 3),
+    time: hs.reduce((t, h) => t + (h.end - h.start), 0) / 1000, kcal: hs.reduce((k, h) => k + histKcal(h), 0),
+    days: new Set(hs.map(h => dayKey(h.start))),
+    label: period === 'week' ? `${d(from)} – ${d(to - DAY)}` : cap(new Date(from).toLocaleDateString('es-ES', { month: 'long', year: 'numeric' })),
+    title: period === 'week' ? (off === 0 ? 'Esta semana' : off === -1 ? 'La semana pasada' : 'Resumen semanal') : `Resumen de ${new Date(from).toLocaleDateString('es-ES', { month: 'long' })}` };
+}
+async function drawSummary(s) {
+  try { await document.fonts.ready; } catch (e) { }
+  const W = 1080, H = 1350, P = 64, c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const g = c.getContext('2d'), F = (w, z) => `${w} ${z}px Inter, system-ui, -apple-system, Roboto, sans-serif`;
+  const rr = (x, y, w, hh, r, fill) => { g.beginPath(); g.roundRect(x, y, w, hh, r); g.fillStyle = fill; g.fill(); };
+  const fit = (t, max) => { if (g.measureText(t).width <= max) return t; while (t.length && g.measureText(t + '…').width > max) t = t.slice(0, -1); return t + '…'; };
+  const MUT = '#8e8e93', TX = '#f5f5f7';
+  g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
+  g.fillStyle = MUT; g.font = F(500, 30); g.fillText('GymLog', P, P + 30);
+  g.textAlign = 'right'; g.fillText(s.label, W - P, P + 30); g.textAlign = 'left';
+  g.fillStyle = TX; g.font = F(700, 72); g.fillText(fit(s.title, W - 2 * P), P, P + 130);
+  // Cifras
+  const h = Math.floor(s.time / 3600), m = Math.round(s.time % 3600 / 60);
+  const stats = [['Entrenos', String(s.hs.length)], ['Tiempo', `${h}h ${m}m`], ['Kg', s.vol >= 1e5 ? r1(s.vol / 1000) + ' t' : fkg(s.vol)], ['Kcal', s.kcal ? fkg(s.kcal) : '—']];
+  const bw = (W - 2 * P - 3 * 20) / 4;
+  stats.forEach(([l, v], k) => {
+    const x = P + k * (bw + 20);
+    rr(x, P + 175, bw, 130, 28, '#161616');
+    g.fillStyle = MUT; g.font = F(500, 26); g.fillText(l, x + 26, P + 222);
+    g.fillStyle = TX; g.font = F(700, 44); g.fillText(fit(v, bw - 40), x + 26, P + 280);
+  });
+  // Comparación con el periodo anterior
+  let y = P + 360;
+  g.font = F(500, 28);
+  if (s.off === 0 && s.hs.length) { g.fillStyle = MUT; g.fillText(`${s.period === 'week' ? 'Semana' : 'Mes'} en curso: la comparación sale al terminar`, P, y); }
+  else if (s.pvol && s.vol) {
+    const d = Math.round((s.vol / s.pvol - 1) * 100);
+    g.fillStyle = d >= 0 ? '#30d158' : '#ff9f0a';
+    g.fillText(`${d >= 0 ? '▲ +' : '▼ '}${d} % kg respecto ${s.period === 'week' ? 'a la semana' : 'al mes'} anterior`, P, y);
+  } else { g.fillStyle = MUT; g.fillText(s.hs.length ? 'Primer periodo con datos para comparar' : 'Sin entrenos en este periodo', P, y); }
+  // Días entrenados (semana: L-D; mes: cuadrícula)
+  y += 50;
+  if (s.period === 'week') {
+    DAYS.forEach((dn, k) => {
+      const x = P + k * 74, on = s.days.has(dayKey(s.from + k * DAY + DAY / 2));
+      g.beginPath(); g.arc(x + 28, y + 28, 28, 0, 7); g.fillStyle = on ? TX : '#1c1c1e'; g.fill();
+      g.fillStyle = on ? '#000' : MUT; g.font = F(700, 24); g.textAlign = 'center'; g.fillText(dn, x + 28, y + 37); g.textAlign = 'left';
+    });
+    y += 135;
+  } else {
+    const d0 = new Date(s.from), n = new Date(d0.getFullYear(), d0.getMonth() + 1, 0).getDate(), off = (d0.getDay() + 6) % 7;
+    for (let d = 1; d <= n; d++) {
+      const k = off + d - 1, x = P + (k % 7) * 50, yy = y + Math.floor(k / 7) * 46;
+      g.beginPath(); g.arc(x + 17, yy + 17, 17, 0, 7);
+      g.fillStyle = s.days.has(dayKey(new Date(d0.getFullYear(), d0.getMonth(), d))) ? TX : '#1c1c1e'; g.fill();
+    }
+    y += Math.ceil((off + n) / 7) * 46 + 62;
+  }
+  // Mapa muscular del periodo
+  const bh = 520, colX = W - P - 2 * bh * 0.47 - 10, top = P + 470;
+  const svgOf = side => bodySvg(side, s.tot, bh, { off: '#2c2c2e', head: '#1c1c1e' }).replace('<svg class="bodymap"', `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(bh * 0.47)}" height="${bh}"`);
+  try {
+    const [fr, bk] = await Promise.all([svgImage(svgOf('front')), svgImage(svgOf('back'))]);
+    g.drawImage(fr, colX, top, bh * 0.47, bh);
+    g.drawImage(bk, W - P - bh * 0.47, top, bh * 0.47, bh);
+  } catch (e) { }
+  const vc = volCounts(s.tot);
+  if (s.period === 'week' && s.hs.length) {
+    g.fillStyle = MUT; g.font = F(500, 24); g.textAlign = 'center';
+    g.fillText(`${vc.ok} de ${VOL_MAIN.length} músculos en objetivo (${db.settings.volLo}-${db.settings.volHi} series)`, colX + bh * 0.47, top + bh + 50);
+    g.textAlign = 'left';
+  }
+  // Récords y ejercicios más trabajados
+  const colW = colX - P - 30;
+  g.fillStyle = TX; g.font = F(700, 34); g.fillText(`Récords · ${s.nPR}`, P, y); y += 48;
+  g.font = F(400, 26);
+  if (!s.prs.length) { g.fillStyle = MUT; g.fillText('Ninguno esta vez', P, y); y += 44; }
+  s.prs.slice(0, 4).forEach(r => {
+    g.fillStyle = '#ffd60a'; g.fillText('★', P, y);
+    g.fillStyle = TX; g.fillText(fit(r.name + (r.n > 1 ? ` ×${r.n}` : ''), colW - 40), P + 38, y);
+    g.fillStyle = MUT; g.fillText(fit(r.text, colW - 40), P + 38, y + 34); y += 82;
+  });
+  if (s.prs.length > 4) { g.fillStyle = MUT; g.fillText(`+ ${s.prs.length - 4} más`, P + 38, y); y += 44; }
+  if (s.top.length && y < H - 260) {
+    y += 20; g.fillStyle = TX; g.font = F(700, 34); g.fillText('Más trabajado', P, y); y += 48; g.font = F(400, 26);
+    s.top.forEach(t => { if (y > H - 150) return; g.fillStyle = TX; g.fillText(fit(t.name, colW - 120), P, y); g.fillStyle = MUT; g.textAlign = 'right'; g.fillText(`${t.sets} series`, P + colW, y); g.textAlign = 'left'; y += 44; });
+  }
+  g.fillStyle = '#48484a'; g.font = F(500, 24); g.fillText(`Registrado con GymLog · racha de ${weekStreak()} ${weekStreak() === 1 ? 'semana' : 'semanas'}`, P, H - P);
+  return c;
+}
+let sumCtx = { period: 'week', off: 0 };
+async function openSummary(period, off) {
+  sumCtx = { period, off };
+  showModal('<p class="muted center" style="padding:40px 0">Generando resumen...</p>');
+  const s = summaryData(period, off), c = await drawSummary(s);
+  const ctrl = `<div class="seg" style="margin:12px 0 8px"><button class="${period === 'week' ? 'on' : ''}" data-a="sumPeriod" data-id="week">Semana</button><button class="${period === 'month' ? 'on' : ''}" data-a="sumPeriod" data-id="month">Mes</button></div>
+    <div class="calhead"><button class="round sm" data-a="sumNav" data-j="-1" aria-label="Anterior">${ic('chevL', 18)}</button><b>${esc(s.label)}</b>
+      <button class="round sm" data-a="sumNav" data-j="1" aria-label="Siguiente"${off >= 0 ? ' disabled style="opacity:.3"' : ''}>${ic('chevR', 18)}</button></div>`;
+  await canvasModal(c, 'Resumen', s.title, `gymlog-resumen-${dayKey(s.from)}.png`, ctrl);
+}
+// Aviso en Inicio de lunes a miércoles: "Tu resumen de la semana pasada" (si entrenaste)
+function summaryBanner() {
+  const wk = startOfWeek(Date.now());
+  if (weekday() > 2 || db.settings.sumSeen === wk || !db.history.some(h => h.start >= wk - 7 * DAY && h.start < wk)) return '';
+  return `<button class="w banner" data-a="sumWeek">${ic('share')}<div><b>Tu resumen de la semana pasada</b><p>Entrenos, kg, récords y músculos, listo para compartir.</p></div>${ic('chevR')}</button>`;
+}
 
 // ---------- Actualizaciones ----------
 // version.json (en GitHub) dice cuál es la última versión y qué archivos la forman.
@@ -1753,12 +2122,16 @@ const A = {
   startRoutine(b, i, j, id) {
     const r = db.routines.find(r => r.id === id);
     const exs = r.items.map(it => ({
-      exId: it.exId, rest: it.rest, target: it.reps || '', note: it.note || '',
+      exId: it.exId, rest: it.rest, target: it.reps || '', note: it.note || '', ...(it.ss ? { ss: it.ss } : {}),
       sets: planOf(it).map(p => newSet({ ...(p.t ? { t: p.t } : {}), tr: p.r || '', tw: p.w || '' })),
     }));
+    // semana de descarga: menos series y menos peso (antes de calcular las aproximaciones)
+    const dl = !!deloadNow();
+    if (dl) applyDeload(exs);
     // series de aproximación automáticas (se pueden desactivar por ejercicio en la rutina)
     exs.forEach((x, k) => { if (r.items[k].warm !== false) addWarmups(exs, k); });
     startWorkout(r.name, exs, r.id);
+    if (dl && db.active) { db.active.deload = true; save(); render(); }
   },
   addEx() {
     openPicker((id, n, total) => {
@@ -1835,20 +2208,33 @@ const A = {
       if (s.pr) toast(`Nuevo récord · ${exInfo(x).name}: ${s.pr}`);
       // tras una aproximación basta un descanso corto (máx. 1 min): no cansa
       const rest = s.t === 'w' ? Math.min(60, x.rest) : x.rest;
-      if (rest > 0) startTimer(rest, nextLabel(i, j));
-      if (db.active.focus) db.active.fpos = nextPending(i, j);
+      // en una superserie no se descansa entre ejercicios: solo al terminar la ronda
+      const nx = nextPending(i, j), bl = ssBlocks(db.active.exercises)[i];
+      if (bl && nx && nx.i > i && nx.i <= bl.end) {
+        db.active.timer = null;
+        if (!s.pr) toast(`Superserie: ahora ${exInfo(db.active.exercises[nx.i]).name}`);
+      } else if (rest > 0) startTimer(rest, nextLabel(i, j));
+      if (db.active.focus) db.active.fpos = nx;
     } else s.pr = null;
     save(); render();
     if (db.active.focus) scrollTo(0, 0);
   },
   exMenu(b, i) {
-    const list = db.active.exercises, ex = exInfo(list[i]);
+    const list = db.active.exercises, ex = exInfo(list[i]), bl = ssBlocks(list)[i];
+    // al subir o bajar un ejercicio sale de su superserie
+    const mv = d => () => { delete list[i].ss; moveItem(list, i, d); db.active.fpos = null; save(); render(); };
     openSheet(ex.name, [
       ['Rellenar con la última vez', () => A.fillLast(null, i)],
-      ...(ex.kind === 'w' ? [['Añadir series de aproximación', () => A.warmAdd(null, i)]] : []),
+      ...(ex.kind === 'w' ? [['Calculadora de discos', () => A.plates(null, i, Math.max(0, list[i].sets.findIndex(s => !s.done)))],
+        ['Añadir series de aproximación', () => A.warmAdd(null, i)]] : []),
+      ...(i < list.length - 1 ? [[ssLinked(list, i) ? 'Separar de la superserie del siguiente' : `Superserie con el siguiente (${exInfo(list[i + 1]).name})`, () => {
+        ssLinked(list, i) ? ssSplit(list, i) : ssJoin(list, i);
+        db.active.fpos = null; save(); render();
+      }]] : []),
+      ...(bl ? [['Quitar de la superserie', () => { delete list[i].ss; db.active.fpos = null; save(); render(); }]] : []),
       ['Cambiar por otro parecido', () => openSwap(i)],
-      ['Subir', () => { moveItem(list, i, -1); db.active.fpos = null; save(); render(); }],
-      ['Bajar', () => { moveItem(list, i, 1); db.active.fpos = null; save(); render(); }],
+      ['Subir', mv(-1)],
+      ['Bajar', mv(1)],
       ['Eliminar ejercicio', async () => { if (await uiConfirm('¿Quitar este ejercicio del entreno?', 'Quitar', true)) { list.splice(i, 1); db.active.fpos = null; save(); render(); } }, 'danger'],
     ]);
   },
@@ -1896,6 +2282,38 @@ const A = {
     save(); render(); toast(`${n} ${n === 1 ? 'serie' : 'series'} de aproximación añadidas`);
   },
   swapPick(b, i, j, id) { closeModal(); doSwap(i, id); },
+  // Calculadora de discos
+  plates(b, i, j) { const x = db.active.exercises[i]; openPlates(num(planned(x, j).w), x.exId); },
+  platesOpen() { openPlates('', null); },
+  plMode(b, i, j, id) {
+    plateCtx.mode = id;
+    const ex = plateCtx.exId && exById(plateCtx.exId);
+    if (ex) { ex.plate = id; save(); }
+    showModal(plateSheet());
+  },
+  plToggle(b, i, j, id) {
+    const p = +id, L = db.settings.plates, k = L.indexOf(p);
+    k >= 0 ? L.splice(k, 1) : L.push(p);
+    L.sort((a, b) => b - a); save(); render();
+  },
+  // Descarga
+  deloadOpen() { openDeload(); },
+  deloadStart() {
+    db.deloads.push({ start: Date.now(), end: startOfDay(Date.now()) + 7 * DAY });
+    if (db.active && !db.active.exercises.some(x => x.sets.some(s => s.done))) { applyDeload(db.active.exercises); db.active.deload = true; }
+    save(); closeModal(); render(); toast('Semana de descarga activada');
+  },
+  deloadEnd() { const d = deloadNow(); if (d) d.end = Date.now(); save(); closeModal(); render(); toast('Descarga terminada'); },
+  deloadSnooze() { db.settings.dlSnooze = Date.now() + 7 * DAY; save(); closeModal(); render(); },
+  // Resúmenes
+  sumWeek() { db.settings.sumSeen = startOfWeek(Date.now()); save(); render(); openSummary('week', -1); },
+  sumOpen() { openSummary('week', 0); },
+  sumMonth() {
+    const m = new Date(calMonth), n = new Date();
+    openSummary('month', (m.getFullYear() - n.getFullYear()) * 12 + m.getMonth() - n.getMonth());
+  },
+  sumPeriod(b, i, j, id) { openSummary(id, 0); },
+  sumNav(b, i, j) { openSummary(sumCtx.period, Math.min(0, sumCtx.off + j)); },
   swapSearch(b, i) { openPicker(id => doSwap(i, id)); },
   async finish() {
     const w = db.active;
@@ -1934,7 +2352,7 @@ const A = {
     // las aproximaciones automáticas no se guardan: se recalculan en cada entreno
     const items = w.exercises.map(x => {
       const prevIt = old && old.items.find(it => it.exId === x.exId), sets = x.sets.filter(s => !s.auto);
-      return normItem({ exId: x.exId, rest: x.rest, note: x.note || '', ...(prevIt && prevIt.warm === false ? { warm: false } : {}),
+      return normItem({ exId: x.exId, rest: x.rest, note: x.note || '', ...(x.ss ? { ss: x.ss } : {}), ...(prevIt && prevIt.warm === false ? { warm: false } : {}),
         plan: (sets.length ? sets : x.sets).map(s => ({ t: s.t || '', r: s.tr || (isWork(s) ? x.target : '') || s.r || '', w: s.tw || '' })) });
     });
     if (old && old.name === name.trim()) old.items = items;
@@ -1972,6 +2390,7 @@ const A = {
       if (n === total - 1) render();
     }, true);
   },
+  rSS(b, i) { ssLinked(draft.items, i) ? ssSplit(draft.items, i) : ssJoin(draft.items, i); render(); },
   rToggle(b, i) { const it = draft.items[i]; rOpened.has(it) ? rOpened.delete(it) : rOpened.add(it); render(); },
   rDel(b, i) { draft.items.splice(i, 1); render(); },
   rpAdd(b, i) { const plan = draft.items[i].plan, last = plan[plan.length - 1]; plan.push({ t: last && last.t !== 'w' ? last.t : '', r: last ? last.r : '', w: last ? last.w : '' }); render(); },
@@ -2268,6 +2687,10 @@ async function onField(e) {
     case 'exQ': exQuery = v; $('#exList').innerHTML = exList(); return;
     case 'pickQ': if (pickSel) pickRefresh(); else $('#pickList').innerHTML = pickList(v); return;
     case 'catQ': case 'catG': $('#catList').innerHTML = catList(); return;
+    case 'plKg': plateCtx.kg = v; $('#plOut').innerHTML = plateOut(); return;
+    case 'sBar': db.settings.bar = Math.max(0, num(v)); break;
+    case 'sVolLo': db.settings.volLo = Math.max(0, parseInt(v) || 0); break;
+    case 'sVolHi': db.settings.volHi = Math.max(db.settings.volLo + 1, parseInt(v) || 0); break;
     case 'sRest': db.settings.rest = Math.max(0, parseInt(v) || 0); break;
     case 'sGoal': db.settings.weekGoal = Math.max(1, parseInt(v) || 1); break;
     case 'sSound': db.settings.sound = el.checked; break;

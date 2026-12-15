@@ -7,6 +7,49 @@ Formato: `mayor.menor.parche`. Sube **menor** con funciones nuevas y **parche** 
 
 ---
 
+## 0.8.0 — Discos, superseries, volumen objetivo, descarga, resúmenes y 2 estilos · 15 dic 2026
+**Calculadora de discos**
+- Dice **qué discos poner en cada lado de la barra** o **cuáles colgar del cinturón de lastre**, con dibujo.
+- Si el peso no sale exacto con tus discos, dice el más cercano y cuánto falta.
+- Se abre desde el menú ⋯ del ejercicio, desde el botón «Discos» del modo concentración y desde Ajustes.
+- En **Ajustes → Discos** pones el peso de tu barra y marcas los discos que tienes.
+
+**Superseries**
+- En el entreno (menú ⋯) o en el editor de rutinas: **«Superserie con el siguiente»**.
+- Los ejercicios se alternan serie a serie (A1 → A2), **sin descanso entre ellos**, y el temporizador salta al terminar cada ronda.
+- El modo concentración y el aviso «Siguiente» siguen ese orden.
+
+**Objetivo de series por músculo**
+- Progreso → Músculos muestra una **franja verde de 10-20 series por semana** en cada músculo grande, y si estás por debajo, en objetivo o por encima.
+- En la semana actual dice cuántas series faltan. El rango se cambia en Ajustes.
+- Inicio muestra cuántos músculos están en objetivo.
+
+**Estancamientos y semana de descarga**
+- La app detecta los ejercicios **estancados** (3 semanas sin superar tu mejor marca) o **bajando** (posible fatiga) y lo avisa en Récords y en el entreno, con consejos.
+- Si llevas 4 semanas o más entrenando y hay al menos 2 ejercicios estancados, propone una **semana de descarga**.
+- Durante 7 días, al empezar una rutina, quita ≈40 % de las series, baja ≈10 % el peso y elimina las series al fallo.
+
+**Resumen semanal y mensual**
+- Imagen para compartir con entrenos, tiempo, kg, calorías, días entrenados, récords, ejercicios más trabajados, mapa muscular y comparación con el periodo anterior.
+- Se abre en **Calendario** y con un aviso en Inicio de lunes a miércoles («Tu resumen de la semana pasada»).
+
+**Dos estilos nuevos** (Ajustes → Estilo, ahora en 3 columnas)
+- **Leyenda** (aventura de fantasía, inspirado en Zelda, con símbolos propios):
+  - noche verde azulada con círculos de runas y montañas al fondo;
+  - tarjetas de piedra con esquinas doradas grabadas y títulos de época dorados;
+  - iconos de runa azul brillante y el botón principal dorado;
+  - casillas de serie en forma de gema y experiencia como medidor de energía verde.
+- **Neón** (atardecer en la costa, inspirado en GTA VI, con símbolos propios):
+  - cielo morado, magenta y naranja con sol a franjas y palmeras al pie;
+  - tarjetas de cristal con filo de neón rosa y títulos en letra alta y estrecha con degradado de atardecer;
+  - iconos cian y botones con el degradado del atardecer.
+
+**Correcciones**
+- En la vista de lista, las series de trabajo se numeran sin contar las aproximaciones (antes la primera salía como «2»).
+- El calendario mensual podía quedarse sin la columna del domingo y con la última fila fuera de la tarjeta en algunos móviles.
+
+---
+
 ## 0.7.0 — Rutinas serie a serie y modo concentración · 30 oct 2026
 **Crear rutinas**
 - **Cada serie se configura por separado**: tipo (aproximación, normal, al fallo, drop set), repeticiones y, si quieres, kg. Si dejas los kg en «auto», se usan los de la última vez o la sugerencia.
@@ -190,3 +233,5 @@ Formato: `mayor.menor.parche`. Sube **menor** con funciones nuevas y **parche** 
 | 0.5.1 | — | `f69256f` |
 | 0.6.0 | — | `d44d8c3` |
 | 0.6.1 | — | deslizar para borrar |
+| 0.7.0 | — | `dac7b77` |
+| 0.8.0 | — | discos, superseries, descarga y resúmenes |

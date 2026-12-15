@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Cinzel:wght@600;700&family=Grenze+Gotisch:wght@600&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Cinzel:wght@600;700&family=Grenze+Gotisch:wght@600&family=Marcellus+SC&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <title>GymLog</title>
 <style>
 :root{
@@ -147,7 +147,7 @@ input::placeholder{color:var(--dim)}
 /* Calendario */
 .calhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
 .calhead b{font-size:17px}
-.calgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center}
+.calgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;text-align:center}
 .calgrid .wd{font-size:12px;color:var(--mut);padding-bottom:4px}
 .cday{aspect-ratio:1/1;border-radius:50%;border:0;background:none;color:var(--mut);font:500 15px var(--font);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
 .cday.on{background:var(--ac);color:var(--on-ac);font-weight:700;box-shadow:0 0 10px rgba(var(--hl),.2)}
@@ -335,7 +335,7 @@ a.btn{text-decoration:none}
 [data-theme=persona] input.switch::after{border-radius:0}
 
 /* selector de estilo en Ajustes */
-.themes{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.themes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .themes button{border:2px solid var(--line);border-radius:16px;padding:0;overflow:hidden;background:none;cursor:pointer;color:var(--tx);font:600 13px var(--font)}
 .themes button.on{border-color:var(--ac)}
 .themes .tsw{display:block;height:56px}
@@ -398,6 +398,155 @@ a.btn{text-decoration:none}
 [data-theme=kingdom] .sug{background:rgba(58,109,240,.14);border:1px solid rgba(58,109,240,.4)}
 [data-theme=kingdom] .live{border-color:#e8c66a;box-shadow:0 0 22px rgba(232,198,106,.25)}
 
+/* ================= ESTILO LEYENDA (aventura de fantasía, inspirado en Zelda; símbolos propios) ================= */
+:root[data-theme=leyenda]{
+  --bg:#07120f;--card:rgba(10,24,22,.86);--card-hi:rgba(16,34,31,.9);--field:rgba(120,220,210,.07);--line:rgba(217,182,93,.28);
+  --tx:#f1ead2;--mut:#a9b5a2;--dim:#33463f;--ac:#d9b65d;--on-ac:#1b1405;--dan:#ff6b5e;--hl:95,225,230;--r:14px;
+  --nav-bg:rgba(8,20,18,.94);--nav-off:#7f9489;--nav-on:#5fe1e6;--sheet:#0b1a17;--timer-bg:rgba(8,20,18,.96);
+  --toast-bg:#0b1a17;--toast-tx:#f1ead2;--switch-on:#2fb3b9;--knob-on:#fff;
+  --body-off:#1c302b;--body-head:#12211e;--body-stroke:#07120f;--thumb-filter:sepia(.35) saturate(.8);
+  --pop:0 0 0 1px rgba(217,182,93,.3),0 14px 40px rgba(0,0,0,.7);--title-font:'Marcellus SC','Cinzel',Georgia,serif;
+  --rune:#5fe1e6;--gold:linear-gradient(180deg,#fff1bf 0,#d9b65d 48%,#a27a2c 52%,#6e4f17 100%);
+}
+/* fondo: noche verde azulada con círculos de runas tenues y cordillera al fondo */
+[data-theme=leyenda] body{background:
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cg fill='none' stroke='%235fe1e6' stroke-width='1' opacity='.13'%3E%3Ccircle cx='40' cy='40' r='18'/%3E%3Ccircle cx='40' cy='40' r='12'/%3E%3Cpath d='M40 26 L52 47 H28 Z'/%3E%3Cpath d='M40 22v-4M40 62v-4M22 40h-4M62 40h-4'/%3E%3C/g%3E%3Cg fill='%23d9b65d' opacity='.16'%3E%3Cpath d='M120 108l3 7 7 3-7 3-3 7-3-7-7-3 7-3z'/%3E%3Ccircle cx='96' cy='140' r='1.6'/%3E%3Ccircle cx='140' cy='60' r='1.2'/%3E%3C/g%3E%3C/svg%3E") 0 0/160px 160px,
+  radial-gradient(ellipse at 50% -10%,rgba(95,225,230,.16) 0,transparent 55%) fixed,
+  radial-gradient(ellipse at 50% 115%,#17352c 0,#07120f 60%) fixed,#07120f}
+[data-theme=leyenda] body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:150px;pointer-events:none;z-index:0;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='390' height='150' viewBox='0 0 390 150'%3E%3Cpath d='M0 150V96l38-30 26 18 44-52 34 34 22-14 40 40 30-24 22 12 42-46 36 30 28-12 28 26v72z' fill='%230f2a24' opacity='.85'/%3E%3Cpath d='M0 150v-30l50-18 40 14 60-26 50 22 46-16 54 20 50-14 40 12v36z' fill='%23081a16'/%3E%3Cpath d='M282 70l3-22h4l3 22' fill='%230f2a24'/%3E%3C/svg%3E") center bottom/390px 150px repeat-x}
+[data-theme=leyenda] main{position:relative;z-index:1}
+/* títulos: serif de época dorada; subtítulos en dorado y textos con brillo de runa */
+[data-theme=leyenda] h1{font-weight:400;font-size:40px;letter-spacing:.04em;background:linear-gradient(180deg,#fff7d9 0%,#e9cf86 50%,#b08a3c 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 8px rgba(217,182,93,.35))}
+[data-theme=leyenda] h2,[data-theme=leyenda] h3,[data-theme=leyenda] .calhead b{font-family:var(--title-font);font-weight:400;letter-spacing:.06em;color:#e9cf86}
+[data-theme=leyenda] .eyebrow{font-family:var(--title-font);color:var(--rune);letter-spacing:.08em;text-shadow:0 0 8px rgba(95,225,230,.5)}
+[data-theme=leyenda] .wfoot b,[data-theme=leyenda] .rtinfo b,[data-theme=leyenda] .ex-t b{font-family:var(--title-font);font-weight:400;letter-spacing:.04em}
+/* números: Cinzel (cifras normales; la fuente de títulos dibuja el 0 como una O) */
+[data-theme=leyenda] .big,[data-theme=leyenda] .stats b,[data-theme=leyenda] #ttime,[data-theme=leyenda] .lvl b,[data-theme=leyenda] .xpw small,[data-theme=leyenda] .ring text{font-family:'Cinzel',Georgia,serif;font-weight:700}
+/* tarjetas: piedra oscura translúcida, filo dorado y esquinas grabadas */
+[data-theme=leyenda] .w,[data-theme=leyenda] .card,[data-theme=leyenda] .stats>div{background:
+  linear-gradient(#d9b65d,#d9b65d) 7px 7px/13px 1.5px no-repeat,
+  linear-gradient(#d9b65d,#d9b65d) 7px 7px/1.5px 13px no-repeat,
+  linear-gradient(#d9b65d,#d9b65d) calc(100% - 7px) 7px/13px 1.5px no-repeat,
+  linear-gradient(#d9b65d,#d9b65d) calc(100% - 7px) 7px/1.5px 13px no-repeat,
+  linear-gradient(#d9b65d,#d9b65d) 7px calc(100% - 7px)/13px 1.5px no-repeat,
+  linear-gradient(#d9b65d,#d9b65d) 7px calc(100% - 7px)/1.5px 13px no-repeat,
+  linear-gradient(#d9b65d,#d9b65d) calc(100% - 7px) calc(100% - 7px)/13px 1.5px no-repeat,
+  linear-gradient(#d9b65d,#d9b65d) calc(100% - 7px) calc(100% - 7px)/1.5px 13px no-repeat,
+  linear-gradient(180deg,var(--card-hi),var(--card));
+  border:1px solid rgba(217,182,93,.35);box-shadow:inset 0 0 0 3px rgba(7,18,15,.6),inset 0 0 0 4px rgba(217,182,93,.12),0 10px 30px rgba(0,0,0,.55);
+  -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+/* botones: placa de piedra con filo dorado; el principal, dorado bruñido */
+[data-theme=leyenda] .btn{background:linear-gradient(180deg,rgba(28,52,47,.95),rgba(12,28,25,.95));border:1px solid rgba(217,182,93,.55);border-radius:10px;
+  font-family:var(--title-font);font-weight:400;letter-spacing:.05em;box-shadow:inset 0 1px 0 rgba(255,241,191,.15),0 2px 0 #030806}
+[data-theme=leyenda] .btn.primary{background:var(--gold);border-color:#fff1bf;color:#241904;text-shadow:0 1px 0 rgba(255,241,191,.6);box-shadow:inset 0 1px 0 #fff,0 0 18px rgba(217,182,93,.35)}
+[data-theme=leyenda] .round{background:linear-gradient(180deg,#1c3630,#0d1f1b);border:1px solid rgba(217,182,93,.55);color:#e9cf86}
+[data-theme=leyenda] .round.light{background:radial-gradient(circle at 40% 30%,#c9ffff,#5fe1e6 40%,#1f8d93);border-color:#c9ffff;color:#062224;box-shadow:0 0 18px rgba(95,225,230,.6)}
+[data-theme=leyenda] .seg{background:rgba(8,20,18,.9);border:1px solid rgba(217,182,93,.3)}
+[data-theme=leyenda] .seg button{font-family:var(--title-font);font-weight:400;letter-spacing:.04em}
+[data-theme=leyenda] .seg button.on{background:rgba(95,225,230,.12);color:#c9ffff;box-shadow:inset 0 0 0 1px rgba(95,225,230,.5),0 0 12px rgba(95,225,230,.2)}
+/* iconos: runas azules; trofeos y llamas dorados */
+[data-theme=leyenda] main svg.i{color:#7fe9ec;filter:drop-shadow(0 0 4px rgba(95,225,230,.45))}
+[data-theme=leyenda] main .i-trophy,[data-theme=leyenda] main .i-flame{color:#e9cf86;filter:drop-shadow(0 0 4px rgba(217,182,93,.5))}
+[data-theme=leyenda] .btn.primary svg.i,[data-theme=leyenda] .round.light svg.i{color:inherit;filter:none}
+/* anillo semanal como medidor de energía verde; puntos y días como gemas */
+[data-theme=leyenda] .ring .fg{stroke:#7ee06a;filter:drop-shadow(0 0 4px rgba(126,224,106,.7))}
+[data-theme=leyenda] .ring .bg{stroke:#1c302b}
+[data-theme=leyenda] .dot.on{background:#5fe1e6;box-shadow:0 0 6px rgba(95,225,230,.9)}
+[data-theme=leyenda] .cday.on{background:var(--gold);color:#241904;border-radius:10px;box-shadow:0 0 10px rgba(217,182,93,.45)}
+[data-theme=leyenda] .bars i.on{background:linear-gradient(#c9ffff,#2fb3b9)}
+[data-theme=leyenda] .srow.done{background:rgba(95,225,230,.09)}
+[data-theme=leyenda] .srow.done .chk{background:radial-gradient(circle at 40% 30%,#c9ffff,#5fe1e6 45%,#1f8d93);border-color:#c9ffff;color:#062224;box-shadow:0 0 10px rgba(95,225,230,.5)}
+[data-theme=leyenda] .chk{border-radius:8px;transform:rotate(45deg) scale(.82)}
+[data-theme=leyenda] .chk svg{transform:rotate(-45deg)}
+[data-theme=leyenda] .sug{background:rgba(95,225,230,.07);border:1px solid rgba(95,225,230,.3)}
+[data-theme=leyenda] .live{border-color:#5fe1e6;box-shadow:0 0 22px rgba(95,225,230,.25)}
+[data-theme=leyenda] .thumb{border-radius:10px;box-shadow:0 0 0 1px rgba(217,182,93,.5)}
+/* barra inferior: placa con la pestaña activa como runa azul brillante y un rombo encima */
+[data-theme=leyenda] nav{border:1px solid rgba(217,182,93,.45);border-radius:18px;box-shadow:inset 0 0 0 3px rgba(7,18,15,.7),inset 0 0 0 4px rgba(217,182,93,.15),0 10px 40px rgba(0,0,0,.7)}
+[data-theme=leyenda] nav button.on{color:#c9ffff;filter:drop-shadow(0 0 8px rgba(95,225,230,.9))}
+[data-theme=leyenda] nav button.on::before{content:"";position:absolute;top:-1px;left:50%;width:9px;height:9px;transform:translateX(-50%) rotate(45deg);background:#d9b65d;box-shadow:0 0 8px rgba(217,182,93,.9)}
+[data-theme=leyenda] nav button.live::after{background:#7ee06a;box-shadow:0 0 6px #7ee06a}
+[data-theme=leyenda] #timer{border:1px solid rgba(217,182,93,.5)}
+[data-theme=leyenda] #timer .trfg{stroke:#5fe1e6;filter:drop-shadow(0 0 3px rgba(95,225,230,.8))}
+[data-theme=leyenda] #timer.over{background:var(--gold);color:#241904}
+[data-theme=leyenda] #toast{border:1px solid #d9b65d;font-family:var(--title-font);font-weight:400;letter-spacing:.04em;box-shadow:0 0 20px rgba(217,182,93,.25)}
+[data-theme=leyenda] .sheet{border-top:1px solid #d9b65d;box-shadow:0 -6px 30px rgba(95,225,230,.08)}
+[data-theme=leyenda] .dlg{border:1px solid rgba(217,182,93,.5)}
+[data-theme=leyenda] .ssl{background:var(--gold);color:#241904}
+[data-theme=leyenda] .card.ssc{border-left:3px solid #5fe1e6}
+
+/* ================= ESTILO NEÓN (atardecer en la costa, inspirado en GTA VI; símbolos propios) ================= */
+:root[data-theme=neon]{
+  --bg:#12061f;--card:rgba(22,8,38,.8);--card-hi:rgba(34,12,56,.84);--field:rgba(255,255,255,.08);--line:rgba(255,120,190,.25);
+  --tx:#fff4fa;--mut:#c7a9cf;--dim:#4a2c5c;--ac:#ff4fa3;--on-ac:#fff;--dan:#ff5d5d;--hl:255,79,163;--r:20px;
+  --nav-bg:rgba(20,6,34,.88);--nav-off:#a487b4;--nav-on:#fff;--sheet:#1a0930;--timer-bg:rgba(20,6,34,.94);
+  --toast-bg:linear-gradient(90deg,#ff4fa3,#ff9a4d);--toast-tx:#fff;--switch-on:#ff4fa3;--knob-on:#fff;
+  --body-off:#3a2050;--body-head:#24123a;--body-stroke:#12061f;--thumb-filter:saturate(1.25) contrast(1.05);
+  --pop:0 0 0 1px rgba(255,79,163,.35),0 14px 40px rgba(0,0,0,.6);--title-font:Anton,Impact,'Arial Narrow',sans-serif;
+  --sun:linear-gradient(90deg,#ff4fa3 0%,#ff7a6b 50%,#ffb347 100%);--cyan:#3de1ff;
+}
+/* fondo: cielo de atardecer (morado → magenta → naranja), sol con franjas y palmeras al pie */
+[data-theme=neon] body{background:
+  radial-gradient(circle at 50% 74%,rgba(255,200,120,.9) 0,rgba(255,140,110,.85) 12%,transparent 12.2%) fixed,
+  linear-gradient(180deg,#12061f 0%,#2a0c45 38%,#6a1a6e 62%,#c33d7a 80%,#ff8a5c 100%) fixed,#12061f}
+[data-theme=neon] body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:repeating-linear-gradient(180deg,transparent 0 3px,rgba(18,6,31,.18) 3px 4px),
+  linear-gradient(180deg,transparent 0 68%,rgba(18,6,31,.55) 68.4% 69.2%,transparent 69.6% 71.5%,rgba(18,6,31,.55) 71.9% 73.1%,transparent 73.5% 75.6%,rgba(18,6,31,.55) 76% 77.6%,transparent 78%)}
+[data-theme=neon] body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:230px;pointer-events:none;z-index:0;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='390' height='230' viewBox='0 0 390 230'%3E%3Cg fill='%230d0418'%3E%3Cpath d='M0 230v-36h390v36z'/%3E%3Cpath d='M40 230c4-50 10-96 26-140l4 1c-14 44-20 90-22 139z'/%3E%3Cpath d='M68 92c-20-14-44-12-60 2 20-6 38-4 56 4-22 2-40 14-50 30 18-14 36-20 56-20-12 10-18 26-16 42 8-16 18-28 30-34 6 14 6 28 2 42 12-14 16-32 10-48 18 4 32 14 42 28-4-20-20-34-40-40 18-6 36-4 52 6-14-16-38-22-60-14 6-14 18-24 34-28-20-2-38 8-48 24z'/%3E%3Cpath d='M318 230c2-40 6-78 18-112l4 1c-10 34-14 72-14 111z'/%3E%3Cpath d='M338 120c-16-10-36-8-48 4 16-4 30-2 44 4-18 2-32 12-40 24 14-10 28-16 44-16-8 8-14 20-12 34 6-12 14-22 24-28 4 12 4 22 2 34 10-12 12-26 8-38 14 4 26 12 34 22-4-16-16-28-32-32 14-4 28-2 40 4-12-12-30-16-48-10 6-12 14-20 26-22-16-2-30 6-38 18z'/%3E%3Cpath d='M150 230v-22h14v-30h10v-18h8v18h10v30h16v22z' opacity='.8'/%3E%3Cpath d='M214 230v-40h12v-16h6v16h12v40z' opacity='.7'/%3E%3C/g%3E%3C/svg%3E") center bottom/390px 230px repeat-x}
+[data-theme=neon] main{position:relative;z-index:1}
+/* títulos: letras altas y estrechas con degradado de atardecer */
+[data-theme=neon] h1{font-family:var(--title-font);font-weight:400;font-size:46px;letter-spacing:.01em;text-transform:uppercase;font-style:italic;
+  background:linear-gradient(180deg,#fff3a8 0%,#ffb347 40%,#ff4fa3 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 0 10px rgba(255,79,163,.55)) drop-shadow(2px 2px 0 rgba(61,225,255,.55))}
+[data-theme=neon] h2,[data-theme=neon] h3,[data-theme=neon] .calhead b{font-family:var(--title-font);font-weight:400;letter-spacing:.03em;text-transform:uppercase;color:#fff;
+  text-shadow:0 0 10px rgba(255,79,163,.8)}
+[data-theme=neon] .eyebrow{color:var(--cyan);font-weight:700;letter-spacing:.06em;text-transform:uppercase;font-size:12px;text-shadow:0 0 8px rgba(61,225,255,.7)}
+[data-theme=neon] .wfoot b,[data-theme=neon] .rtinfo b,[data-theme=neon] .ex-t b{font-family:var(--title-font);font-weight:400;letter-spacing:.03em;text-transform:uppercase}
+[data-theme=neon] .big,[data-theme=neon] .stats b,[data-theme=neon] #ttime{font-family:var(--title-font);font-weight:400;font-style:italic}
+/* tarjetas: cristal oscuro con filo de neón rosa */
+[data-theme=neon] .w,[data-theme=neon] .card,[data-theme=neon] .stats>div{background:linear-gradient(180deg,var(--card-hi),var(--card));
+  border:1px solid rgba(255,79,163,.45);box-shadow:0 0 0 1px rgba(61,225,255,.08),0 0 18px rgba(255,79,163,.18),inset 0 1px 0 rgba(255,255,255,.08);
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+/* botones: el principal con el degradado del atardecer */
+[data-theme=neon] .btn{background:rgba(20,6,34,.75);border:1px solid rgba(61,225,255,.55);border-radius:14px;font-family:var(--title-font);font-weight:400;letter-spacing:.06em;text-transform:uppercase;
+  box-shadow:0 0 10px rgba(61,225,255,.15)}
+[data-theme=neon] .btn.primary{background:var(--sun);border:0;color:#fff;text-shadow:0 1px 2px rgba(80,0,40,.5);box-shadow:0 6px 22px rgba(255,79,163,.45)}
+[data-theme=neon] .round{background:rgba(20,6,34,.8);border:1px solid rgba(255,79,163,.6);color:#fff}
+[data-theme=neon] .round.light{background:var(--sun);border:0;color:#fff;box-shadow:0 0 18px rgba(255,79,163,.6)}
+[data-theme=neon] .seg{background:rgba(20,6,34,.8);border:1px solid rgba(255,79,163,.35)}
+[data-theme=neon] .seg button{font-family:var(--title-font);font-weight:400;text-transform:uppercase;letter-spacing:.05em}
+[data-theme=neon] .seg button.on{background:var(--sun);color:#fff}
+/* iconos: neón cian; trofeos y llamas en naranja */
+[data-theme=neon] main svg.i{color:var(--cyan);filter:drop-shadow(0 0 4px rgba(61,225,255,.7))}
+[data-theme=neon] main .i-trophy,[data-theme=neon] main .i-flame{color:#ffb347;filter:drop-shadow(0 0 4px rgba(255,179,71,.8))}
+[data-theme=neon] .btn.primary svg.i,[data-theme=neon] .round.light svg.i,[data-theme=neon] .seg button.on svg.i{color:inherit;filter:none}
+[data-theme=neon] .ring .fg{stroke:#ff4fa3;filter:drop-shadow(0 0 5px rgba(255,79,163,.9))}
+[data-theme=neon] .ring .bg{stroke:#3a2050}
+[data-theme=neon] .dot.on{background:#3de1ff;box-shadow:0 0 6px #3de1ff}
+[data-theme=neon] .cday.on{background:var(--sun);color:#fff;box-shadow:0 0 12px rgba(255,79,163,.6)}
+[data-theme=neon] .bars i.on{background:linear-gradient(#ffb347,#ff4fa3)}
+[data-theme=neon] .srow.done{background:rgba(255,79,163,.12)}
+[data-theme=neon] .srow.done .chk{background:var(--sun);border:0;color:#fff;box-shadow:0 0 10px rgba(255,79,163,.6)}
+[data-theme=neon] .sug{background:rgba(61,225,255,.08);border:1px solid rgba(61,225,255,.35)}
+[data-theme=neon] .live{border-color:#3de1ff;box-shadow:0 0 22px rgba(61,225,255,.3)}
+[data-theme=neon] .thumb{border-radius:12px;box-shadow:0 0 0 1px rgba(255,79,163,.6)}
+/* barra inferior: cristal con la pestaña activa como píldora de atardecer */
+[data-theme=neon] nav{border:1px solid rgba(255,79,163,.5);box-shadow:0 0 24px rgba(255,79,163,.25),0 10px 40px rgba(0,0,0,.6)}
+[data-theme=neon] nav button.on{background:var(--sun);color:#fff;border-radius:18px;width:62px;box-shadow:0 0 16px rgba(255,79,163,.6)}
+[data-theme=neon] nav button.on svg.i{filter:drop-shadow(0 1px 1px rgba(80,0,40,.5))}
+[data-theme=neon] nav button.live::after{background:#3de1ff;box-shadow:0 0 6px #3de1ff}
+[data-theme=neon] #timer{border:1px solid rgba(255,79,163,.6);box-shadow:0 0 20px rgba(255,79,163,.3)}
+[data-theme=neon] #timer .trfg{stroke:#3de1ff;filter:drop-shadow(0 0 3px #3de1ff)}
+[data-theme=neon] #timer.over{background:var(--sun);color:#fff}
+[data-theme=neon] #toast{font-family:var(--title-font);font-weight:400;letter-spacing:.05em;text-transform:uppercase;box-shadow:0 0 22px rgba(255,79,163,.5)}
+[data-theme=neon] .sheet{border-top:2px solid #ff4fa3;box-shadow:0 -8px 30px rgba(255,79,163,.2)}
+[data-theme=neon] .dlg{border:1px solid rgba(255,79,163,.6)}
+[data-theme=neon] .ssl{background:var(--sun)}
+[data-theme=neon] .card.ssc{border-left:3px solid #3de1ff}
+[data-theme=neon] .wk-name{font-family:var(--title-font);text-transform:uppercase;letter-spacing:.03em}
 
 /* ================= v0.6: perfil, medallas y experiencia ================= */
 .avatar{width:46px;height:46px;border-radius:50%;padding:0;border:2px solid var(--ac);background:var(--card-hi);color:var(--tx);position:relative;flex:0 0 auto;cursor:pointer;overflow:visible}
@@ -454,6 +603,22 @@ svg.medal.locked{filter:grayscale(1) brightness(.55);opacity:.55}
 [data-theme=kingdom] .avatar,[data-theme=kingdom] .bigav{border-color:#e8c66a;box-shadow:0 0 14px rgba(232,198,106,.45)}
 [data-theme=kingdom] .avatar .lvb{background:var(--cmd);color:#fff;border-color:#c9cbd6}
 [data-theme=kingdom] .mcard{border-color:rgba(201,203,214,.28)}
+/* Leyenda: barra de experiencia como medidor de energía verde con marco dorado */
+[data-theme=leyenda] .xp{height:12px;border-radius:2px;background:#06100d;border:1px solid #d9b65d;box-shadow:inset 0 2px 4px rgba(0,0,0,.7)}
+[data-theme=leyenda] .xp i{border-radius:0;background:linear-gradient(180deg,#d6ffc9 0,#7ee06a 45%,#3f9a2f 100%);box-shadow:0 0 10px rgba(126,224,106,.6)}
+[data-theme=leyenda] .lvl{font-family:var(--title-font);color:#e9cf86;letter-spacing:.06em}
+[data-theme=leyenda] .lvl b{color:#fff1bf;text-shadow:0 0 8px rgba(217,182,93,.7)}
+[data-theme=leyenda] .avatar,[data-theme=leyenda] .bigav{border-color:#d9b65d;box-shadow:0 0 14px rgba(95,225,230,.35)}
+[data-theme=leyenda] .avatar .lvb{background:var(--gold);color:#241904;border-color:#07120f}
+[data-theme=leyenda] .mcard{border-color:rgba(217,182,93,.3)}
+/* Neón: barra de experiencia con el degradado del atardecer */
+[data-theme=neon] .xp{height:12px;border-radius:6px;background:#24123a;border:1px solid rgba(255,79,163,.5)}
+[data-theme=neon] .xp i{background:var(--sun);box-shadow:0 0 12px rgba(255,79,163,.8)}
+[data-theme=neon] .lvl{font-family:var(--title-font);text-transform:uppercase;color:#3de1ff;letter-spacing:.04em}
+[data-theme=neon] .lvl b{color:#fff;text-shadow:0 0 8px rgba(255,79,163,.9)}
+[data-theme=neon] .avatar,[data-theme=neon] .bigav{border-color:#ff4fa3;box-shadow:0 0 16px rgba(255,79,163,.6)}
+[data-theme=neon] .avatar .lvb{background:var(--sun);border-color:#12061f}
+[data-theme=neon] .mcard{border-color:rgba(255,79,163,.35);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 /* menú inferior estilo Kingdom: botones tipo "comandos" con la activa dorada y una corona encima */
 [data-theme=kingdom] nav{background:transparent;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;justify-content:center;gap:8px}
 [data-theme=kingdom] nav button{width:56px;height:48px;border-radius:12px;background:var(--cmd);border:2px solid #aeb8d8;color:#fff;transform:skewX(-10deg);
@@ -546,6 +711,42 @@ body.focus .top{margin:4px 0 12px}
 .fquick{display:flex;gap:8px;flex-wrap:wrap}.fquick .btn{flex:1}
 .fsug{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:var(--mut);margin:12px 0 0}
 .fsug b{color:var(--tx)}
+/* v0.8 · superseries */
+.ssl{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:20px;padding:0 6px;margin-right:7px;border-radius:7px;background:var(--ac);color:var(--on-ac);font:800 11px var(--font);vertical-align:2px}
+.card.ssc{border-left:3px solid var(--ac)}
+.card.ssc.ssm{margin-bottom:4px;border-bottom-left-radius:8px;border-bottom-right-radius:8px}
+.card.ssc.ssn{border-top-left-radius:8px;border-top-right-radius:8px}
+.sshead{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--mut);margin:-4px 0 10px;text-transform:uppercase;letter-spacing:.04em}
+.ssbtn{display:flex;align-items:center;gap:6px;margin:10px 0 0;padding:7px 12px;border-radius:12px;border:1px dashed var(--line);background:none;color:var(--mut);font:600 13px var(--font);cursor:pointer}
+.ssbtn.on{border-style:solid;border-color:var(--ac);color:var(--tx)}
+/* v0.8 · estancamiento y descarga */
+.sug .stall,.fsug.stall{color:#ff9f0a}
+.sug .stall{display:flex!important;gap:5px;align-items:flex-start;margin-top:4px}
+.sug.dl>svg,.dlb>svg:first-child{color:#64d2ff}
+.dlb{border-color:rgba(100,210,255,.35)}
+.stb{font-style:normal;font-size:11px;font-weight:700;color:#ff9f0a;border:1px solid rgba(255,159,10,.45);border-radius:8px;padding:1px 6px;margin-left:4px;vertical-align:1px}
+.stl{padding:10px 0;border-bottom:1px solid var(--line)}.stl small{display:block;color:var(--mut);font-size:13px;margin-top:2px}
+/* v0.8 · calculadora de discos */
+.pviz{display:flex;align-items:center;gap:3px;height:150px;margin:8px 0 4px;padding:0 6px;background:var(--field);border-radius:18px;overflow:hidden;position:relative}
+.pviz .sleeve{flex:0 0 26px;height:14px;background:#8e8e93;border-radius:3px}
+.pviz .sleeve.end{flex:1 1 auto;min-width:20px}
+.pviz .collar{flex:0 0 8px;height:34px;background:#aeaeb2;border-radius:3px;margin-right:2px}
+.pviz .chain{flex:0 0 40px;height:3px;background:repeating-linear-gradient(90deg,#aeaeb2 0 6px,transparent 6px 9px)}
+.plate{flex:0 0 auto;width:24px;border-radius:5px;display:flex;align-items:center;justify-content:center;color:#fff;box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)}
+.plate span{writing-mode:vertical-rl;transform:rotate(180deg);font:800 11px var(--font)}
+.pres b{display:block;font-size:18px;margin-bottom:2px}.pres small{font-size:13px}
+.pchips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.pchips button{display:flex;align-items:center;gap:6px;padding:7px 11px;border-radius:12px;border:1px solid var(--line);background:none;color:var(--mut);font:600 14px var(--font);cursor:pointer}
+.pchips button i{width:10px;height:10px;border-radius:50%;box-shadow:0 0 0 1px rgba(128,128,128,.5);opacity:.35}
+.pchips button.on{background:var(--field);color:var(--tx);border-color:var(--ac)}.pchips button.on i{opacity:1}
+/* v0.8 · objetivo de volumen */
+.mbar{position:relative}
+.mbar .band{position:absolute;top:0;bottom:0;background:rgba(48,209,88,.22);border-left:1px solid rgba(48,209,88,.7);border-right:1px solid rgba(48,209,88,.7);border-radius:0}
+.mbar .fill{position:relative}
+.vchips{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin:10px 0 4px}
+.vchips i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+.vchips b{color:var(--tx)}
+.sumrow{margin:4px 0 0}.sumrow .btn{flex:1}
 .fnext{flex-direction:row!important;align-items:center;gap:12px;margin-bottom:12px}
 .fnext>div{flex:1;min-width:0}.fnext b{display:block;font-size:16px}.fnext small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fdone{text-align:center;padding:30px 16px}.fdone h2{margin:12px 0 4px}

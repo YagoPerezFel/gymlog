@@ -2,7 +2,7 @@
 
 Guía para entender cómo está hecha la app, qué hace cada archivo y cada función, y cómo modificarla o publicar cambios.
 
-**Versión descrita:** 0.7.0 · Historial de cambios: [CHANGELOG.md](CHANGELOG.md)
+**Versión descrita:** 0.8.0 · Historial de cambios: [CHANGELOG.md](CHANGELOG.md)
 **App publicada:** https://yagoperezfel.github.io/gymlog/
 **Código:** https://github.com/YagoPerezFel/gymlog
 
@@ -31,6 +31,8 @@ Guía para entender cómo está hecha la app, qué hace cada archivo y cada func
 19. [Tipos de serie, RPE, progresión, gráficas y compartir (v0.4)](#19-tipos-de-serie-rpe-progresión-gráficas-y-compartir-v04)
 20. [Estilos: oscuro, claro y Persona (v0.5)](#20-estilos-oscuro-claro-y-persona-v05)
 21. [Perfil, medallas, experiencia y avisos propios (v0.6)](#21-perfil-medallas-experiencia-y-avisos-propios-v06)
+22. [Rutinas serie a serie y modo concentración (v0.7)](#22-rutinas-serie-a-serie-y-modo-concentración-v07)
+23. [Discos, superseries, volumen objetivo, descarga y resúmenes (v0.8)](#23-discos-superseries-volumen-objetivo-descarga-y-resúmenes-v08)
 
 ---
 
@@ -947,3 +949,86 @@ Cómo lo aplica la app:
 - No se añaden con cargas ligeras (menos de 20 kg, o menos de 5 kg de lastre) ni si no se conoce el peso de trabajo.
 - Tras una aproximación, el descanso es como mucho de 60 s.
 - Se marcan con `auto: true` y no se guardan en la rutina, porque se recalculan en cada entreno.
+
+---
+
+## 23. Discos, superseries, volumen objetivo, descarga y resúmenes (v0.8)
+
+Datos nuevos (no hace falta migración: si faltan, `load()` pone los valores por defecto):
+```js
+db.settings.bar = 20                              // peso de la barra (kg)
+db.settings.plates = [25, 20, 15, 10, 5, 2.5, 1.25] // discos que tienes
+db.settings.volLo = 10; db.settings.volHi = 20    // objetivo de series por músculo y semana
+db.settings.dlSnooze                              // "Ahora no" en el aviso de descarga (fecha hasta la que no avisa)
+db.settings.sumSeen                               // semana cuyo aviso de resumen ya has abierto
+db.deloads = [{ start, end }]                     // semanas de descarga
+exercise.plate = 'bar' | 'belt'                   // modo de la calculadora recordado por ejercicio
+item.ss / x.ss = 'id'                             // marca de superserie en rutinas y en el entreno
+db.active.deload = true                           // el entreno en curso es de descarga
+```
+
+### 23.1 Calculadora de discos
+- `platesFor(kg)` reparte el peso con un **algoritmo voraz**: va del disco más grande al más pequeño y pone todos los que caben. Con juegos de discos normales da el reparto óptimo.
+- Modo **barra**: `(total − barra) / 2` en cada lado. Modo **cinturón / carga única**: todo el peso en una sola carga (lastre de dominadas y fondos).
+- Si no sale exacto, dice el peso más cercano por debajo y cuánto falta.
+- `openPlates(kg, exId)` abre la ventana; `plateSheet()` la dibuja y `plateOut()` solo el resultado, para que el campo de texto no pierda el foco al escribir.
+- Se abre desde el menú ⋯ de un ejercicio con peso, desde el botón «Discos» del modo concentración y desde Ajustes → Discos (donde marcas los discos que tienes con `A.plToggle`).
+- `fpl()` formatea los kg con hasta 2 decimales (1,25), porque `fdec()` redondea a 1.
+
+### 23.2 Superseries
+- Dos o más ejercicios **seguidos** con el mismo `ss` forman una superserie. `ssBlocks(list)` recorre la lista y devuelve, para cada posición, `{ start, end, letter, pos, size }` (o `null`). La letra (A, B…) se calcula al vuelo, no se guarda.
+- `ssJoin(list, i)` une el ejercicio i con el siguiente (y con toda la superserie del siguiente). `ssSplit(list, i)` corta entre i e i+1. Un ejercicio que se queda solo con marca se trata como normal.
+- `setOrder()` da el **orden real** de las series del entreno: ejercicio a ejercicio, pero dentro de una superserie por rondas (A1 s1 → A2 s1 → A1 s2…). `firstPending()` y `nextPending()` usan este orden, así que el modo concentración, la tarjeta «Después» y el texto del temporizador siguen la superserie sin código extra.
+- En `A.toggle`, si la siguiente serie es de un ejercicio posterior de la **misma** superserie, no se pone descanso (aviso «Superserie: ahora …»). Al terminar la ronda se usa el descanso del ejercicio que acabas de hacer.
+- Subir o bajar un ejercicio en el entreno lo saca de su superserie. Al cambiarlo por otro parecido, el nuevo hereda la marca.
+- La marca se copia de la rutina al entreno (`A.startRoutine`) y del entreno a la rutina (`A.saveAsRoutine`).
+
+### 23.3 Objetivo de volumen por músculo
+- Base científica: más series semanales dan más crecimiento hasta unas 10 por músculo, y por encima de ~20 el beneficio extra es cada vez menor (Schoenfeld et al. 2017; Pelland et al. 2024). Por eso el objetivo por defecto es **10-20 series** y se puede cambiar en Ajustes.
+- Solo se aplica a los músculos grandes (`VOL_MAIN`: pecho, espalda, hombros, bíceps, tríceps, cuádriceps, isquios y glúteos). El resto aparece en «Otros músculos» sin objetivo.
+- `volTarget(k)`, `volState(n, t)` (`low`, `ok` o `high`) y `volCounts(tot)` hacen las cuentas. Como siempre, el músculo principal cuenta 1 serie y el secundario ½.
+- En Progreso → Músculos cada barra tiene la **franja verde** del objetivo. En la semana actual, los que están por debajo dicen «faltan N».
+
+### 23.4 Estancamientos y semanas de descarga
+- `stallInfo(exId)` usa las sesiones de `exStats()` (mejor 1RM estimado del día en pesas; repeticiones o segundos en el resto), sin las de semanas de descarga:
+  - **estancado**: ≥ 3 sesiones y ≥ 3 semanas sin superar la mejor marca;
+  - **bajando**: las 2 últimas sesiones más de un 5 % por debajo de la mejor (posible fatiga);
+  - no se analiza un ejercicio con menos de 4 sesiones o que no haces desde hace 3 semanas.
+- `stalledList()` junta los ejercicios de las últimas 3 semanas que están estancados o bajando.
+- `weeksSinceDeload()` cuenta las semanas seguidas entrenando desde la última descarga.
+- `deloadAdvice()` recomienda descargar con ≥ 4 semanas seguidas y ≥ 2 ejercicios estancados, o de forma suave a partir de 8 semanas. No avisa si descargaste hace menos de 3 semanas ni si pulsaste «Ahora no». Se basa en el consenso de entrenadores de Bell et al. (2023): cada 4-8 semanas, durante ~1 semana, bajando el volumen y algo la intensidad.
+- `A.deloadStart` guarda `{ start, end }` (7 días). Mientras dure, `A.startRoutine` llama a `applyDeload(exs)`, que:
+  - deja ≈60 % de las series de trabajo;
+  - baja ≈10 % el peso de **la última vez**;
+  - quita las series al fallo;
+  - marca `db.active.deload`, con lo que cambian el aviso de la tarjeta y el del modo concentración.
+- Dónde se ve: aviso en Inicio (`deloadBanner()`), tarjeta en Progreso → Récords, etiqueta «estancado» o «bajando» en cada ejercicio y aviso naranja en la sugerencia del entreno. `openDeload()` es la ventana con los detalles y los botones.
+
+### 23.5 Resumen semanal y mensual
+- `periodRange(period, off)` da las fechas de la semana o el mes (`off` 0 = actual, −1 = anterior…).
+- `summaryData()` calcula: entrenos, tiempo, kg, kcal, días entrenados, récords (uno por ejercicio con su número, «×2»), ejercicios con más series, músculos del periodo y kg del periodo anterior.
+- `drawSummary()` lo dibuja en un canvas de 1080 × 1350 con el mismo estilo que «Compartir entreno»:
+  - cifras;
+  - comparación (solo con periodos ya terminados);
+  - días de la semana o calendario del mes;
+  - récords, mapa muscular y músculos en objetivo.
+- `canvasModal()` muestra la imagen con «Compartir» y «Guardar». La usan el resumen y `shareWorkout()`.
+- Se abre desde Calendario («Resumen del mes» / «Resumen semanal») y desde el aviso de Inicio, que sale de lunes a miércoles si la semana anterior entrenaste (`summaryBanner()`).
+
+### 23.6 Estilos Leyenda y Neón
+Se añaden como los demás estilos:
+- una entrada en `THEMES` (`app.js`) con el nombre, el color de la barra del navegador y la muestra del selector;
+- un bloque `:root[data-theme=…]` con las variables de color en `index.html`;
+- reglas `[data-theme=…] .clase` que retocan tarjetas, botones, barra inferior, temporizador, experiencia, etc.
+
+Los fondos son SVG propios en línea (`data:image/svg+xml`), sin imágenes externas:
+- **Leyenda**: círculos de runas y montañas;
+- **Neón**: sol con franjas y palmeras.
+
+En las URL de datos, el `#` de los colores se escribe `%23`.
+
+Fuentes:
+- **Leyenda** usa *Marcellus SC* (Google Fonts) para los títulos y *Cinzel* para los números, porque Marcellus dibuja el 0 como una O.
+- **Neón** reutiliza *Anton*.
+
+Arreglo del calendario: `.calgrid` usa `repeat(7, minmax(0, 1fr))`. Con `1fr` a secas, las celdas cuadradas (`aspect-ratio`) podían ensanchar las columnas más allá de la tarjeta.
